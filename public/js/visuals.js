@@ -1,99 +1,323 @@
 /**
- * Custom NEEMO SVG Mascot & Interactive Grade 1–5 Visual Manipulatives
- * (Place-Value Tens/Ones Blocks, Equal-Group Arrays, Clickable Fraction Bars)
+ * Custom Animated Buddy SVG Mascots (matching all 6 Student Badges: 🌟 🦁 🐘 🚀 🌺 🦜)
+ * & Interactive Grade 1–5 Visual Manipulatives.
  */
 
-export function renderNeemoSvg(mood = "curious", size = 76) {
-  const configs = {
-    curious: {
-      screenFill: "#0f2744",
-      eyes: `<circle cx="38" cy="43" r="5" fill="#fbbf24"/><circle cx="62" cy="43" r="5" fill="#fbbf24"/><circle cx="39.5" cy="41.5" r="1.6" fill="#fff"/><circle cx="63.5" cy="41.5" r="1.6" fill="#fff"/>`,
-      mouth: `<path d="M42 54 Q50 61 58 54" stroke="#fbbf24" stroke-width="3" fill="none" stroke-linecap="round"/>`,
-      badge: "",
-    },
-    thinking: {
-      screenFill: "#132c4e",
-      eyes: `<ellipse cx="38" cy="43" rx="5" ry="3.5" fill="#60a5fa"/><ellipse cx="62" cy="43" rx="5" ry="3.5" fill="#60a5fa"/>`,
-      mouth: `<line x1="43" y1="55" x2="57" y2="55" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>`,
-      badge: `<text x="78" y="24" font-size="16" font-weight="bold" fill="#2563eb">?</text>`,
-    },
-    oops: {
-      screenFill: "#3b1d2e",
-      eyes: `<path d="M33 40 L43 46 M43 40 L33 46" stroke="#fbbf24" stroke-width="2.8" stroke-linecap="round"/><circle cx="62" cy="43" r="5" fill="#fbbf24"/>`,
-      mouth: `<circle cx="50" cy="55" r="4" fill="none" stroke="#fca5a5" stroke-width="2.6"/>`,
-      badge: `<text x="75" y="24" font-size="14" font-weight="bold" fill="#dc2626">!</text>`,
-    },
-    celebrating: {
-      screenFill: "#0f3a2e",
-      eyes: `<path d="M33 44 Q38 38 43 44" stroke="#34d399" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M57 44 Q62 38 67 44" stroke="#34d399" stroke-width="3" fill="none" stroke-linecap="round"/>`,
-      mouth: `<path d="M40 52 Q50 63 60 52" stroke="#fbbf24" stroke-width="3.2" fill="none" stroke-linecap="round"/>`,
-      badge: `<text x="74" y="22" font-size="15">✨</text>`,
-    },
-  };
+function getMoodFeatures(mood, cx = 70, eyeY = 50, mouthY = 64, isSpeaking = false, darkBg = true) {
+  const eyeColor = darkBg ? "#fbbf24" : "#0f2744";
+  const eyeHighlight = "#ffffff";
+  const mouthColor = darkBg ? "#fbbf24" : "#be123c";
 
-  const c = configs[mood] || configs.curious;
+  let eyes = `
+    <circle cx="${cx - 12}" cy="${eyeY}" r="5.2" fill="${eyeColor}"/>
+    <circle cx="${cx + 12}" cy="${eyeY}" r="5.2" fill="${eyeColor}"/>
+    <circle cx="${cx - 10.3}" cy="${eyeY - 1.7}" r="1.7" fill="${eyeHighlight}"/>
+    <circle cx="${cx + 13.7}" cy="${eyeY - 1.7}" r="1.7" fill="${eyeHighlight}"/>
+  `;
+  let mouth = `<path d="M${cx - 9} ${mouthY} Q${cx} ${mouthY + 7} ${cx + 9} ${mouthY}" stroke="${mouthColor}" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
+  let cheek = `<circle cx="${cx - 21}" cy="${eyeY + 9}" r="3.6" fill="#fb7185" opacity="0.4"/><circle cx="${cx + 21}" cy="${eyeY + 9}" r="3.6" fill="#fb7185" opacity="0.4"/>`;
+
+  if (mood === "thinking") {
+    eyes = `
+      <ellipse cx="${cx - 12}" cy="${eyeY}" rx="5.2" ry="3.2" fill="${darkBg ? "#60a5fa" : "#1d4ed8"}"/>
+      <ellipse cx="${cx + 12}" cy="${eyeY}" rx="5.2" ry="3.2" fill="${darkBg ? "#60a5fa" : "#1d4ed8"}"/>
+    `;
+    mouth = `<line x1="${cx - 8}" y1="${mouthY + 2}" x2="${cx + 8}" y2="${mouthY + 2}" stroke="${darkBg ? "#93c5fd" : "#334155"}" stroke-width="3" stroke-linecap="round"/>`;
+    cheek = "";
+  } else if (mood === "oops") {
+    eyes = `
+      <path d="M${cx - 17} ${eyeY - 4} L${cx - 7} ${eyeY + 3} M${cx - 7} ${eyeY - 4} L${cx - 17} ${eyeY + 3}" stroke="${eyeColor}" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="${cx + 12}" cy="${eyeY}" r="5.2" fill="${eyeColor}"/>
+      <circle cx="${cx + 13.5}" cy="${eyeY - 1.6}" r="1.6" fill="#fff"/>
+    `;
+    mouth = `<circle cx="${cx}" cy="${mouthY + 2}" r="4.5" fill="none" stroke="${darkBg ? "#fca5a5" : "#dc2626"}" stroke-width="2.8"/>`;
+  } else if (mood === "celebrating") {
+    eyes = `
+      <path d="M${cx - 18} ${eyeY + 1} Q${cx - 12} ${eyeY - 6} ${cx - 6} ${eyeY + 1}" stroke="${darkBg ? "#34d399" : "#047857"}" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+      <path d="M${cx + 6} ${eyeY + 1} Q${cx + 12} ${eyeY - 6} ${cx + 18} ${eyeY + 1}" stroke="${darkBg ? "#34d399" : "#047857"}" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+    `;
+    mouth = `<path d="M${cx - 11} ${mouthY - 1} Q${cx} ${mouthY + 11} ${cx + 11} ${mouthY - 1}" stroke="${mouthColor}" stroke-width="3.4" fill="none" stroke-linecap="round"/>`;
+  }
+
+  if (isSpeaking) {
+    mouth = `<ellipse cx="${cx}" cy="${mouthY + 2}" rx="7.5" ry="5.5" fill="${mouthColor}" class="neemo-mouth-talking" style="transform-origin:${cx}px ${mouthY + 2}px"/>`;
+  }
+
+  return { eyes, mouth, cheek };
+}
+
+function wrapHitZone(interactive, zone, innerHtml, extraClass = "") {
+  if (!interactive) return `<g class="${extraClass}">${innerHtml}</g>`;
+  return `<g class="neemo-hit-zone ${extraClass}" data-action="poke-neemo" data-zone="${zone}">${innerHtml}</g>`;
+}
+
+export function renderCharacterSvg({
+  avatar = "🌟",
+  mood = "curious",
+  isSpeaking = false,
+  isListening = false,
+  size = 148,
+  interactive = false,
+}) {
+  const pulse = isListening
+    ? `<circle cx="70" cy="12" r="12" fill="none" stroke="#34d399" stroke-width="2.2" class="neemo-pulse-ring"/>`
+    : "";
+
+  let bodySvg = "";
+
+  if (avatar === "🦁") {
+    const f = getMoodFeatures(mood, 70, 52, 65, isSpeaking, false);
+    const topZone = wrapHitZone(
+      interactive,
+      "antenna",
+      `
+        <circle cx="42" cy="30" r="10" fill="#d97706" stroke="#78350f" stroke-width="3"/>
+        <circle cx="42" cy="30" r="5" fill="#fde68a"/>
+        <circle cx="98" cy="30" r="10" fill="#d97706" stroke="#78350f" stroke-width="3"/>
+        <circle cx="98" cy="30" r="5" fill="#fde68a"/>
+        ${isListening ? `<circle cx="70" cy="14" r="7" fill="#34d399" class="neemo-pulse-ring"/>` : ""}
+      `,
+      "neemo-antenna-group"
+    );
+    const headZone = wrapHitZone(
+      interactive,
+      "head",
+      `
+        <!-- Fluffy Lion Mane -->
+        <circle cx="70" cy="54" r="36" fill="#b45309" stroke="#78350f" stroke-width="3"/>
+        <circle cx="42" cy="40" r="11" fill="#b45309"/>
+        <circle cx="98" cy="40" r="11" fill="#b45309"/>
+        <circle cx="40" cy="64" r="11" fill="#b45309"/>
+        <circle cx="100" cy="64" r="11" fill="#b45309"/>
+        <circle cx="70" cy="22" r="11" fill="#b45309"/>
+        <!-- Face -->
+        <circle cx="70" cy="55" r="27" fill="#fcd34d" stroke="#92400e" stroke-width="2.5"/>
+        ${f.cheek}
+        <g class="neemo-eyes-blink">${f.eyes}</g>
+        <polygon points="65,58 75,58 70,63" fill="#78350f"/>
+        ${f.mouth}
+      `
+    );
+    const bellyZone = wrapHitZone(
+      interactive,
+      "belly",
+      `
+        <rect x="44" y="83" width="52" height="35" rx="18" fill="#f59e0b" stroke="#78350f" stroke-width="3"/>
+        <ellipse cx="70" cy="100" rx="14" ry="12" fill="#fef3c7"/>
+        <text x="70" y="104" text-anchor="middle" font-size="11" font-weight="800" fill="#92400e">M</text>
+      `
+    );
+    bodySvg = `
+      <path d="M40 90 Q24 96 28 108" stroke="#d97706" stroke-width="8" fill="none" stroke-linecap="round"/>
+      <path d="M100 90 Q116 96 112 108" stroke="#d97706" stroke-width="8" fill="none" stroke-linecap="round"/>
+      ${bellyZone}${topZone}${headZone}
+    `;
+  } else if (avatar === "🐘") {
+    const f = getMoodFeatures(mood, 70, 48, 60, isSpeaking, false);
+    const topZone = wrapHitZone(
+      interactive,
+      "antenna",
+      `
+        <ellipse cx="32" cy="54" rx="17" ry="24" fill="#94a3b8" stroke="#334155" stroke-width="3" class="neemo-ear-flap"/>
+        <ellipse cx="33" cy="55" rx="10" ry="16" fill="#fda4af" opacity="0.65"/>
+        <ellipse cx="108" cy="54" rx="17" ry="24" fill="#94a3b8" stroke="#334155" stroke-width="3" class="neemo-ear-flap"/>
+        <ellipse cx="107" cy="55" rx="10" ry="16" fill="#fda4af" opacity="0.65"/>
+        ${isListening ? `<circle cx="70" cy="14" r="7" fill="#34d399" class="neemo-pulse-ring"/>` : ""}
+      `,
+      "neemo-antenna-group"
+    );
+    const headZone = wrapHitZone(
+      interactive,
+      "head",
+      `
+        <circle cx="70" cy="52" r="30" fill="#cbd5e1" stroke="#334155" stroke-width="3"/>
+        ${f.cheek}
+        <g class="neemo-eyes-blink">${f.eyes}</g>
+        ${isSpeaking ? f.mouth : ""}
+        <!-- Cute Elephant Trunk -->
+        <path d="M66 56 Q64 76 78 74 Q84 73 82 67" stroke="#94a3b8" stroke-width="10" fill="none" stroke-linecap="round"/>
+        <path d="M66 56 Q64 76 78 74 Q84 73 82 67" stroke="#334155" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      `
+    );
+    const bellyZone = wrapHitZone(
+      interactive,
+      "belly",
+      `
+        <rect x="42" y="82" width="56" height="36" rx="18" fill="#94a3b8" stroke="#334155" stroke-width="3"/>
+        <circle cx="70" cy="100" r="11" fill="#e2e8f0"/>
+        <text x="70" y="104" text-anchor="middle" font-size="11" font-weight="800" fill="#1e293b">M</text>
+      `
+    );
+    bodySvg = `
+      <path d="M40 90 Q26 96 29 107" stroke="#64748b" stroke-width="8" fill="none" stroke-linecap="round"/>
+      <path d="M100 90 Q114 96 111 107" stroke="#64748b" stroke-width="8" fill="none" stroke-linecap="round"/>
+      ${topZone}${bellyZone}${headZone}
+    `;
+  } else if (avatar === "🚀") {
+    const f = getMoodFeatures(mood, 70, 53, 66, isSpeaking, true);
+    const topZone = wrapHitZone(
+      interactive,
+      "antenna",
+      `
+        <path d="M70 10 L50 32 L90 32 Z" fill="#ef4444" stroke="#1e3a8a" stroke-width="3" stroke-linejoin="round"/>
+        ${pulse}
+      `,
+      "neemo-antenna-group"
+    );
+    const headZone = wrapHitZone(
+      interactive,
+      "head",
+      `
+        <rect x="42" y="31" width="56" height="58" rx="22" fill="#f8fafc" stroke="#1e3a8a" stroke-width="3.2"/>
+        <circle cx="70" cy="57" r="22" fill="#0f2744" stroke="#3b82f6" stroke-width="3"/>
+        ${f.cheek}
+        <g class="neemo-eyes-blink">${f.eyes}</g>
+        ${f.mouth}
+      `
+    );
+    const bellyZone = wrapHitZone(
+      interactive,
+      "belly",
+      `
+        <path d="M42 74 L24 98 L44 94 Z" fill="#ef4444" stroke="#1e3a8a" stroke-width="2.8"/>
+        <path d="M98 74 L116 98 L96 94 Z" fill="#ef4444" stroke="#1e3a8a" stroke-width="2.8"/>
+        <rect x="52" y="88" width="36" height="14" rx="6" fill="#2563eb" stroke="#1e3a8a" stroke-width="2.5"/>
+        <!-- Flame -->
+        <path d="M58 102 Q70 126 82 102 Z" fill="#f59e0b" class="neemo-flame"/>
+        <path d="M63 102 Q70 118 77 102 Z" fill="#fde047"/>
+      `
+    );
+    bodySvg = `${bellyZone}${topZone}${headZone}`;
+  } else if (avatar === "🌺") {
+    const f = getMoodFeatures(mood, 70, 50, 62, isSpeaking, false);
+    const petals = [0, 72, 144, 216, 288]
+      .map((deg) => `<ellipse cx="70" cy="28" rx="16" ry="22" fill="#ec4899" stroke="#9d174d" stroke-width="2.5" transform="rotate(${deg} 70 54)"/>`)
+      .join("");
+    const topZone = wrapHitZone(
+      interactive,
+      "antenna",
+      `
+        ${petals}
+        ${isListening ? `<circle cx="70" cy="14" r="7" fill="#34d399" class="neemo-pulse-ring"/>` : ""}
+      `,
+      "neemo-antenna-group"
+    );
+    const headZone = wrapHitZone(
+      interactive,
+      "head",
+      `
+        <circle cx="70" cy="54" r="24" fill="#fef08a" stroke="#ca8a04" stroke-width="3"/>
+        ${f.cheek}
+        <g class="neemo-eyes-blink">${f.eyes}</g>
+        ${f.mouth}
+      `
+    );
+    const bellyZone = wrapHitZone(
+      interactive,
+      "belly",
+      `
+        <line x1="70" y1="78" x2="70" y2="116" stroke="#16a34a" stroke-width="7" stroke-linecap="round"/>
+        <ellipse cx="52" cy="98" rx="14" ry="8" fill="#22c55e" stroke="#15803d" stroke-width="2.5" transform="rotate(-20 52 98)"/>
+        <ellipse cx="88" cy="98" rx="14" ry="8" fill="#22c55e" stroke="#15803d" stroke-width="2.5" transform="rotate(20 88 98)"/>
+        <circle cx="70" cy="99" r="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+        <text x="70" y="103" text-anchor="middle" font-size="11" font-weight="800" fill="#14532d">M</text>
+      `
+    );
+    bodySvg = `${bellyZone}${topZone}${headZone}`;
+  } else if (avatar === "🦜") {
+    const f = getMoodFeatures(mood, 70, 48, 63, isSpeaking, false);
+    const topZone = wrapHitZone(
+      interactive,
+      "antenna",
+      `
+        <path d="M62 24 Q70 8 82 22 Q72 24 68 30 Z" fill="#ef4444" stroke="#991b1b" stroke-width="2.5"/>
+        ${isListening ? `<circle cx="70" cy="12" r="7" fill="#34d399" class="neemo-pulse-ring"/>` : ""}
+      `,
+      "neemo-antenna-group"
+    );
+    const beakHtml = isSpeaking
+      ? `<polygon points="62,56 78,56 70,69" fill="#f59e0b" stroke="#92400e" stroke-width="2" class="neemo-mouth-talking" style="transform-origin:70px 60px"/>`
+      : `<polygon points="63,56 77,56 70,66" fill="#f59e0b" stroke="#92400e" stroke-width="2"/>`;
+    const headZone = wrapHitZone(
+      interactive,
+      "head",
+      `
+        <circle cx="70" cy="52" r="28" fill="#22c55e" stroke="#14532d" stroke-width="3"/>
+        <ellipse cx="58" cy="49" rx="10" ry="11" fill="#ffffff"/>
+        <ellipse cx="82" cy="49" rx="10" ry="11" fill="#ffffff"/>
+        <g class="neemo-eyes-blink">${f.eyes}</g>
+        ${beakHtml}
+      `
+    );
+    const bellyZone = wrapHitZone(
+      interactive,
+      "belly",
+      `
+        <ellipse cx="36" cy="95" rx="11" ry="17" fill="#3b82f6" stroke="#1e3a8a" stroke-width="2.5" transform="rotate(14 36 95)"/>
+        <ellipse cx="104" cy="95" rx="11" ry="17" fill="#3b82f6" stroke="#1e3a8a" stroke-width="2.5" transform="rotate(-14 104 95)"/>
+        <rect x="44" y="80" width="52" height="36" rx="18" fill="#16a34a" stroke="#14532d" stroke-width="3"/>
+        <ellipse cx="70" cy="99" rx="15" ry="13" fill="#fef08a"/>
+        <text x="70" y="103" text-anchor="middle" font-size="11" font-weight="800" fill="#14532d">M</text>
+      `
+    );
+    bodySvg = `${bellyZone}${topZone}${headZone}`;
+  } else {
+    // 🌟 Default Star-Robot NEEMO
+    const screenFill =
+      mood === "oops" ? "#3b1d2e" : mood === "celebrating" ? "#0f3a2e" : mood === "thinking" ? "#132c4e" : "#0f2744";
+    const f = getMoodFeatures(mood, 70, 52, 65, isSpeaking, true);
+    const topZone = wrapHitZone(
+      interactive,
+      "antenna",
+      `
+        <line x1="70" y1="14" x2="70" y2="27" stroke="#f59e0b" stroke-width="4.5" stroke-linecap="round"/>
+        <circle cx="70" cy="12" r="7" fill="${isListening ? "#34d399" : "#fbbf24"}" stroke="#1e3a8a" stroke-width="2.5"/>
+        ${pulse}
+      `,
+      "neemo-antenna-group"
+    );
+    const headZone = wrapHitZone(
+      interactive,
+      "head",
+      `
+        <rect x="24" y="46" width="9" height="24" rx="4.5" fill="#1e3a8a"/>
+        <rect x="107" y="46" width="9" height="24" rx="4.5" fill="#1e3a8a"/>
+        <rect x="32" y="27" width="76" height="58" rx="20" fill="#f59e0b" stroke="#1e3a8a" stroke-width="3.5"/>
+        <rect x="40" y="34" width="60" height="42" rx="13" fill="${screenFill}"/>
+        ${f.cheek}
+        <g class="neemo-eyes-blink">${f.eyes}</g>
+        ${f.mouth}
+      `
+    );
+    const bellyZone = wrapHitZone(
+      interactive,
+      "belly",
+      `
+        <rect x="38" y="81" width="64" height="36" rx="16" fill="#2563eb" stroke="#1e3a8a" stroke-width="3.5"/>
+        <circle cx="70" cy="99" r="11" fill="#eff6ff" stroke="#93c5fd" stroke-width="2"/>
+        <text x="70" y="103" text-anchor="middle" font-size="12" font-weight="800" fill="#1e3a8a">M</text>
+      `
+    );
+    bodySvg = `
+      <path d="M33 88 Q20 94 24 106" stroke="#1e3a8a" stroke-width="8" fill="none" stroke-linecap="round"/>
+      <path d="M107 88 Q120 94 116 106" stroke="#1e3a8a" stroke-width="8" fill="none" stroke-linecap="round"/>
+      ${bellyZone}${topZone}${headZone}
+    `;
+  }
+
   return `
-    <svg width="${size}" height="${size}" viewBox="0 0 100 100" class="neemo-svg neemo-${mood}" aria-label="NEEMO companion">
-      <!-- Antenna -->
-      <line x1="50" y1="12" x2="50" y2="23" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
-      <circle cx="50" cy="10" r="5.5" fill="#fbbf24"/>
-      <!-- Ears -->
-      <rect x="10" y="38" width="8" height="22" rx="4" fill="#1e3a8a"/>
-      <rect x="82" y="38" width="8" height="22" rx="4" fill="#1e3a8a"/>
-      <!-- Head Shell -->
-      <rect x="18" y="22" width="64" height="54" rx="18" fill="#f59e0b" stroke="#1e3a8a" stroke-width="3.5"/>
-      <!-- Visor -->
-      <rect x="25" y="29" width="50" height="36" rx="12" fill="${c.screenFill}"/>
-      <g class="neemo-eyes-blink">${c.eyes}</g>
-      ${c.mouth}
-      <!-- Collar -->
-      <rect x="34" y="77" width="32" height="10" rx="5" fill="#2563eb"/>
-      ${c.badge}
+    <svg width="${size}" height="${Math.round(size * 0.94)}" viewBox="0 0 140 132" class="neemo-buddy-svg neemo-${mood}" role="img" aria-label="NEEMO Buddy">
+      <ellipse cx="70" cy="124" rx="32" ry="6" fill="rgba(15, 39, 68, 0.14)" class="neemo-shadow"/>
+      ${bodySvg}
     </svg>
   `;
 }
 
-export function renderInteractiveNeemoStage({
-  mood = "curious",
-  isSpeaking = false,
-  isListening = false,
-  reactionType = "",
-  lang = "en",
-  voiceEnabled = true,
-  micSupported = true,
-}) {
-  const configs = {
-    curious: {
-      screenFill: "#0f2744",
-      eyes: `<circle cx="58" cy="52" r="5.5" fill="#fbbf24"/><circle cx="82" cy="52" r="5.5" fill="#fbbf24"/><circle cx="59.8" cy="50.2" r="1.8" fill="#fff"/><circle cx="83.8" cy="50.2" r="1.8" fill="#fff"/>`,
-      mouth: `<path d="M61 65 Q70 72 79 65" stroke="#fbbf24" stroke-width="3.2" fill="none" stroke-linecap="round"/>`,
-      cheek: `<circle cx="49" cy="61" r="3.5" fill="#fb7185" opacity="0.35"/><circle cx="91" cy="61" r="3.5" fill="#fb7185" opacity="0.35"/>`,
-    },
-    thinking: {
-      screenFill: "#132c4e",
-      eyes: `<ellipse cx="58" cy="52" rx="5.5" ry="3.5" fill="#60a5fa"/><ellipse cx="82" cy="52" rx="5.5" ry="3.5" fill="#60a5fa"/>`,
-      mouth: `<line x1="62" y1="66" x2="78" y2="66" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>`,
-      cheek: "",
-    },
-    oops: {
-      screenFill: "#3b1d2e",
-      eyes: `<path d="M53 48 L63 55 M63 48 L53 55" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/><circle cx="82" cy="52" r="5.5" fill="#fbbf24"/>`,
-      mouth: `<circle cx="70" cy="66" r="4.5" fill="none" stroke="#fca5a5" stroke-width="2.8"/>`,
-      cheek: `<circle cx="49" cy="61" r="4" fill="#fca5a5" opacity="0.5"/><circle cx="91" cy="61" r="4" fill="#fca5a5" opacity="0.5"/>`,
-    },
-    celebrating: {
-      screenFill: "#0f3a2e",
-      eyes: `<path d="M52 53 Q58 46 64 53" stroke="#34d399" stroke-width="3.2" fill="none" stroke-linecap="round"/><path d="M76 53 Q82 46 88 53" stroke="#34d399" stroke-width="3.2" fill="none" stroke-linecap="round"/>`,
-      mouth: `<path d="M59 63 Q70 75 81 63" stroke="#fbbf24" stroke-width="3.4" fill="none" stroke-linecap="round"/>`,
-      cheek: `<circle cx="49" cy="61" r="4" fill="#34d399" opacity="0.4"/><circle cx="91" cy="61" r="4" fill="#34d399" opacity="0.4"/>`,
-    },
-  };
+export function renderNeemoSvg(mood = "curious", size = 86, avatar = "🌟") {
+  return renderCharacterSvg({ avatar, mood, size, interactive: false });
+}
 
-  const c = configs[mood] || configs.curious;
-  const mouthHtml = isSpeaking
-    ? `<ellipse cx="70" cy="66" rx="8" ry="5.5" fill="#fbbf24" class="neemo-mouth-talking"/>`
-    : c.mouth;
-
+export function renderNeemoVisualSlot({ avatar = "🌟", mood = "curious", isSpeaking = false, isListening = false, lang = "en" }) {
   const statusText = isListening
     ? lang === "ml"
       ? "🎙️ കേൾക്കുന്നു..."
@@ -106,6 +330,34 @@ export function renderInteractiveNeemoStage({
     ? "👆 തൊട്ടുനോക്കൂ!"
     : "👆 Tap me!";
 
+  return `
+    <div class="neemo-status-row">
+      <span class="neemo-status-pill">${statusText}</span>
+    </div>
+    <div class="neemo-avatar-wrap">
+      ${renderCharacterSvg({ avatar, mood, isSpeaking, isListening, size: 148, interactive: true })}
+      ${
+        isSpeaking
+          ? `<div class="sound-bars" aria-hidden="true"><span></span><span></span><span></span><span></span></div>`
+          : ""
+      }
+    </div>
+  `;
+}
+
+export function renderInteractiveNeemoStage({
+  avatar = "🌟",
+  mood = "curious",
+  isSpeaking = false,
+  isListening = false,
+  reactionType = "",
+  lang = "en",
+  voiceEnabled = true,
+  voicePreset = "buddy",
+  availableVoices = [],
+  selectedVoiceURI = "",
+  micSupported = true,
+}) {
   const stageClasses = [
     "neemo-stage",
     isSpeaking ? "is-speaking" : "",
@@ -116,63 +368,42 @@ export function renderInteractiveNeemoStage({
     .join(" ");
 
   return `
-    <div class="${stageClasses}">
+    <div class="${stageClasses}" id="neemoStage">
       <div class="neemo-stage-topbar">
-        <span class="neemo-status-pill">${statusText}</span>
+        <span style="font-size:0.78rem;font-weight:800;color:var(--navy);">${avatar} NEEMO</span>
         <button type="button" class="icon-toggle-btn ${voiceEnabled ? "on" : ""}" data-action="toggle-voice" title="Toggle NEEMO Voice">
           ${voiceEnabled ? "🔊" : "🔇"} ${voiceEnabled ? (lang === "ml" ? "ശബ്ദം ON" : "Voice ON") : lang === "ml" ? "ശബ്ദം OFF" : "Muted"}
         </button>
       </div>
 
-      <div class="neemo-avatar-wrap">
-        <svg viewBox="0 0 140 132" class="neemo-buddy-svg" role="img" aria-label="Interactive NEEMO Buddy">
-          <!-- Shadow -->
-          <ellipse cx="70" cy="124" rx="32" ry="6" fill="rgba(15, 39, 68, 0.14)" class="neemo-shadow"/>
-
-          <!-- Arms -->
-          <path d="M33 88 Q20 94 24 106" stroke="#1e3a8a" stroke-width="8" fill="none" stroke-linecap="round" class="neemo-arm-left"/>
-          <path d="M107 88 Q120 94 116 106" stroke="#1e3a8a" stroke-width="8" fill="none" stroke-linecap="round" class="neemo-arm-right"/>
-
-          <!-- Torso / Belly (Tap Zone: belly) -->
-          <g class="neemo-hit-zone" data-action="poke-neemo" data-zone="belly">
-            <rect x="38" y="81" width="64" height="36" rx="16" fill="#2563eb" stroke="#1e3a8a" stroke-width="3.5"/>
-            <circle cx="70" cy="99" r="11" fill="#eff6ff" stroke="#93c5fd" stroke-width="2"/>
-            <text x="70" y="103" text-anchor="middle" font-size="12" font-weight="800" fill="#1e3a8a">M</text>
-          </g>
-
-          <!-- Antenna (Tap Zone: antenna) -->
-          <g class="neemo-hit-zone neemo-antenna-group" data-action="poke-neemo" data-zone="antenna">
-            <line x1="70" y1="14" x2="70" y2="27" stroke="#f59e0b" stroke-width="4.5" stroke-linecap="round"/>
-            <circle cx="70" cy="12" r="7" fill="${isListening ? "#34d399" : "#fbbf24"}" stroke="#1e3a8a" stroke-width="2.5"/>
-            ${isListening ? `<circle cx="70" cy="12" r="12" fill="none" stroke="#34d399" stroke-width="2" class="neemo-pulse-ring"/>` : ""}
-          </g>
-
-          <!-- Ears -->
-          <rect x="24" y="46" width="9" height="24" rx="4.5" fill="#1e3a8a"/>
-          <rect x="107" y="46" width="9" height="24" rx="4.5" fill="#1e3a8a"/>
-
-          <!-- Head & Visor (Tap Zone: head) -->
-          <g class="neemo-hit-zone" data-action="poke-neemo" data-zone="head">
-            <rect x="32" y="27" width="76" height="58" rx="20" fill="#f59e0b" stroke="#1e3a8a" stroke-width="3.5"/>
-            <rect x="40" y="34" width="60" height="42" rx="13" fill="${c.screenFill}"/>
-            ${c.cheek}
-            <g class="neemo-eyes-blink">${c.eyes}</g>
-            ${mouthHtml}
-          </g>
-        </svg>
-
-        ${
-          isSpeaking
-            ? `<div class="sound-bars" aria-hidden="true"><span></span><span></span><span></span><span></span></div>`
-            : ""
-        }
+      <div id="neemoVisualSlot" class="neemo-visual-slot">
+        ${renderNeemoVisualSlot({ avatar, mood, isSpeaking, isListening, lang })}
       </div>
 
       <div class="neemo-stage-controls">
         <button type="button" class="btn btn-accent btn-sm mic-btn ${isListening ? "listening" : ""}" data-action="talk-neemo" ${!micSupported ? "title='Voice input requires Chrome/Edge/Android'" : ""}>
           🎙️ ${isListening ? (lang === "ml" ? "നിർത്തുക" : "Stop Mic") : lang === "ml" ? "നീമോയോട് സംസാരിക്കൂ" : "Talk to NEEMO"}
         </button>
+        <select id="voicePresetSelect" class="voice-preset-select" aria-label="NEEMO Voice Style">
+          <option value="buddy" ${voicePreset === "buddy" ? "selected" : ""}>🎵 ${lang === "ml" ? "ക്യൂട്ട് ബഡി" : "Cute Buddy"}</option>
+          <option value="squeaky" ${voicePreset === "squeaky" ? "selected" : ""}>🐥 ${lang === "ml" ? "കളിക്കൂട്ടുകാരൻ" : "Playful Toy"}</option>
+          <option value="gentle" ${voicePreset === "gentle" ? "selected" : ""}>🌟 ${lang === "ml" ? "ശാന്തമായ ശബ്ദം" : "Gentle"}</option>
+        </select>
       </div>
+      ${
+        availableVoices.length
+          ? `<select id="browserVoiceSelect" class="voice-preset-select" style="width:100%;max-width:290px;" aria-label="Choose Voice">
+              <option value="">✨ ${lang === "ml" ? "ഓട്ടോ (മികച്ച ശബ്ദം)" : "Auto Best Voice"} (${availableVoices.length})</option>
+              ${availableVoices
+                .map((v) => {
+                  const shortName = v.name.replace(/Microsoft |Google /g, "").slice(0, 38);
+                  const sel = v.voiceURI === selectedVoiceURI ? "selected" : "";
+                  return `<option value="${v.voiceURI.replace(/"/g, "&quot;")}" ${sel}>🗣️ ${shortName} (${v.lang})</option>`;
+                })
+                .join("")}
+            </select>`
+          : ""
+      }
     </div>
   `;
 }

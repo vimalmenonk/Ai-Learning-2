@@ -2,8 +2,21 @@ import { CHAPTERS, getChapterById } from "./curriculum.js";
 import { t } from "./i18n.js";
 import { askNeemoHybrid, evaluateSolveAttempt } from "./mathEngine.js";
 import { createStudentProfile, loadStore, recordLearningEvent, saveStore } from "./storage.js";
-import { renderInteractiveNeemoStage, renderManipulativeHtml, renderNeemoSvg } from "./visuals.js";
-import { isSpeechInputSupported, listenToStudent, speakNeemoText, stopSpeaking } from "./voiceEngine.js";
+import {
+  renderInteractiveNeemoStage,
+  renderManipulativeHtml,
+  renderNeemoSvg,
+  renderNeemoVisualSlot,
+} from "./visuals.js";
+import {
+  getAvailableVoices,
+  isSpeechInputSupported,
+  isSpeechOutputSupported,
+  listenToStudent,
+  playNeemoSfx,
+  speakNeemoText,
+  stopSpeaking,
+} from "./voiceEngine.js";
 
 const AVATARS = ["🌟", "🦁", "🐘", "🚀", "🌺", "🦜"];
 
@@ -61,6 +74,9 @@ const state = {
   isSpeaking: false,
   isListening: false,
   voiceEnabled: true,
+  voicePreset: "buddy",
+  availableVoices: [],
+  selectedVoiceURI: "",
   reactionType: "",
   activeRecognition: null,
   manipulativeState: {},
@@ -154,7 +170,7 @@ function renderLoginView() {
       <div class="card">
         <span class="badge-tag">${t(lang, "loginBadge")}</span>
         <div style="display:flex;align-items:center;gap:14px;margin:6px 0;">
-          ${renderNeemoSvg("curious", 84)}
+          ${renderNeemoSvg("curious", 96, state.selectedAvatar)}
           <div>
             <h2 class="hero-title">${t(lang, "loginTitle")}</h2>
           </div>
@@ -468,7 +484,7 @@ function renderWorkspaceView() {
   return `
     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;">
       <button type="button" class="btn btn-outline btn-sm" data-nav="chapters">← ${t(lang, "backToChapters")}</button>
-      <span class="muted" style="font-size:0.8rem;font-weight:700;">${t(lang, "aiModeLabel")}: ${escapeHtml(state.aiEngineMode)}</span>
+      <span id="aiModeLabel" class="muted" style="font-size:0.8rem;font-weight:700;">${t(lang, "aiModeLabel")}: ${escapeHtml(state.aiEngineMode)}</span>
     </div>
 
     <div class="mode-tabs">
@@ -483,12 +499,16 @@ function renderWorkspaceView() {
 
       <aside class="card neemo-panel">
         ${renderInteractiveNeemoStage({
+          avatar: getActiveProfile()?.avatar || "🌟",
           mood: state.neemoMood,
           isSpeaking: state.isSpeaking,
           isListening: state.isListening,
           reactionType: state.reactionType,
           lang,
           voiceEnabled: state.voiceEnabled,
+          voicePreset: state.voicePreset,
+          availableVoices: state.availableVoices,
+          selectedVoiceURI: state.selectedVoiceURI,
           micSupported: isSpeechInputSupported(),
         })}
         <div class="neemo-header" style="padding-bottom:6px;">
@@ -645,16 +665,39 @@ function render() {
   }
 }
 
+function updateNeemoVisualOnly() {
+  const slot = document.getElementById("neemoVisualSlot");
+  const stage = document.getElementById("neemoStage");
+  if (!slot || !stage) return;
+
+  slot.innerHTML = renderNeemoVisualSlot({
+    avatar: getActiveProfile()?.avatar || "🌟",
+    mood: state.neemoMood,
+    isSpeaking: state.isSpeaking,
+    isListening: state.isListening,
+    lang: getLang(),
+  });
+
+  stage.classList.toggle("is-speaking", state.isSpeaking);
+  stage.classList.toggle("is-listening", state.isListening);
+  stage.classList.remove("react-antenna", "react-head", "react-belly");
+  if (state.reactionType) {
+    stage.classList.add(`react-${state.reactionType}`);
+  }
+}
+
 function speakIfEnabled(text) {
   if (!state.voiceEnabled || !text) return;
   speakNeemoText(text, getLang(), {
+    preset: state.voicePreset,
+    voiceURI: state.selectedVoiceURI,
     onStart: () => {
       state.isSpeaking = true;
-      render();
+      updateNeemoVisualOnly();
     },
     onEnd: () => {
       state.isSpeaking = false;
-      render();
+      updateNeemoVisualOnly();
     },
   });
 }
@@ -712,8 +755,14 @@ document.addEventListener("click", (e) => {
     seedChatWelcome();
     render();
   } else if (action === "pick-avatar") {
+    const typedName = document.getElementById("nicknameInput")?.value || "";
+    const chosenGrade = document.getElementById("gradeSelect")?.value || "3";
     state.selectedAvatar = target.dataset.avatar;
     render();
+    const nameEl = document.getElementById("nicknameInput");
+    const gradeEl = document.getElementById("gradeSelect");
+    if (nameEl) nameEl.value = typedName;
+    if (gradeEl) gradeEl.value = chosenGrade;
   } else if (action === "select-profile") {
     state.store.activeProfileId = target.dataset.profileId;
     saveStore(state.store);
@@ -806,12 +855,13 @@ document.addEventListener("click", (e) => {
     state.reactionType = zone;
     state.neemoMood = zone === "belly" ? "celebrating" : "curious";
     state.chatMessages.push({ role: "neemo", text: reply });
+    if (state.voiceEnabled) playNeemoSfx(zone === "belly" ? "giggle" : "boop");
     render();
     speakIfEnabled(reply);
     setTimeout(() => {
       if (state.reactionType === zone) {
         state.reactionType = "";
-        render();
+        updateNeemoVisualOnly();
       }
     }, 600);
   } else if (action === "talk-neemo") {
@@ -837,6 +887,7 @@ document.addEventListener("click", (e) => {
     state.isSpeaking = false;
     state.isListening = true;
     state.neemoMood = "curious";
+    if (state.voiceEnabled) playNeemoSfx("mic");
     render();
     state.activeRecognition = listenToStudent(lang, {
       onResult: (transcript) => {
@@ -875,6 +926,7 @@ document.addEventListener("click", (e) => {
     if (chosen?.correct && !state.mistakeCompleted) {
       state.mistakeCompleted = true;
       state.neemoMood = "celebrating";
+      if (state.voiceEnabled) playNeemoSfx("win");
       recordLearningEvent(profile, {
         chapterId: chapter.id,
         type: "mistake_hunt",
@@ -961,6 +1013,7 @@ document.addEventListener("submit", (e) => {
     state.neemoMood = result.mood;
 
     if (!result.empty) {
+      if (state.voiceEnabled) playNeemoSfx(result.ok ? "win" : "nudge");
       const profile = getActiveProfile();
       recordLearningEvent(profile, {
         chapterId: chapter.id,
@@ -992,13 +1045,66 @@ document.addEventListener("submit", (e) => {
   }
 });
 
+document.addEventListener("change", (e) => {
+  if (e.target.id === "voicePresetSelect") {
+    state.voicePreset = e.target.value || "buddy";
+    const sample =
+      getLang() === "ml"
+        ? "ഹലോ! എന്റെ പുതിയ ശബ്ദം ഇഷ്ടമായോ?"
+        : "Hi! How does my new buddy voice sound?";
+    if (state.voiceEnabled) playNeemoSfx("boop");
+    speakIfEnabled(sample);
+  } else if (e.target.id === "browserVoiceSelect") {
+    state.selectedVoiceURI = e.target.value || "";
+    const sample =
+      getLang() === "ml"
+        ? "ഹലോ! ഞാൻ നീമോയാണ്, നമുക്ക് കണക്ക് കളിക്കാം!"
+        : "Hi! I'm NEEMO, let's solve a fun maths puzzle together!";
+    if (state.voiceEnabled) playNeemoSfx("boop");
+    speakIfEnabled(sample);
+  }
+});
+
+function refreshBrowserVoices() {
+  if (!isSpeechOutputSupported()) return;
+  const nextVoices = getAvailableVoices(getLang());
+  const prevCount = state.availableVoices.length;
+  state.availableVoices = nextVoices;
+
+  const activeId = document.activeElement?.id;
+  if (activeId === "browserVoiceSelect" || activeId === "voicePresetSelect") return;
+
+  const selectEl = document.getElementById("browserVoiceSelect");
+  if (state.view === "workspace" && !selectEl && nextVoices.length > 0 && prevCount === 0) {
+    render();
+  } else if (selectEl && nextVoices.length !== prevCount) {
+    const lang = getLang();
+    selectEl.innerHTML = [
+      `<option value="">✨ ${lang === "ml" ? "ഓട്ടോ (മികച്ച ശബ്ദം)" : "Auto Best Voice"} (${nextVoices.length})</option>`,
+      ...nextVoices.map((v) => {
+        const shortName = v.name.replace(/Microsoft |Google /g, "").slice(0, 38);
+        const sel = v.voiceURI === state.selectedVoiceURI ? "selected" : "";
+        return `<option value="${v.voiceURI.replace(/"/g, "&quot;")}" ${sel}>🗣️ ${shortName} (${v.lang})</option>`;
+      }),
+    ].join("");
+  }
+}
+
+if (isSpeechOutputSupported()) {
+  refreshBrowserVoices();
+  window.speechSynthesis.addEventListener?.("voiceschanged", refreshBrowserVoices);
+  setTimeout(refreshBrowserVoices, 500);
+  setTimeout(refreshBrowserVoices, 1800);
+}
+
 // Check /api/health if deployed on Vercel (or local server supporting /api/health)
 fetch("/api/health")
   .then((r) => (r.ok ? r.json() : null))
   .then((data) => {
     if (data?.aiMode) {
       state.aiEngineMode = data.aiMode;
-      if (state.view === "workspace") render();
+      const aiEl = document.getElementById("aiModeLabel");
+      if (aiEl) aiEl.textContent = `${t(getLang(), "aiModeLabel")}: ${state.aiEngineMode}`;
     }
   })
   .catch(() => {});
