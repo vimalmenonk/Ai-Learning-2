@@ -2,9 +2,43 @@ import { CHAPTERS, getChapterById } from "./curriculum.js";
 import { t } from "./i18n.js";
 import { askNeemoHybrid, evaluateSolveAttempt } from "./mathEngine.js";
 import { createStudentProfile, loadStore, recordLearningEvent, saveStore } from "./storage.js";
-import { renderManipulativeHtml, renderNeemoSvg } from "./visuals.js";
+import { renderInteractiveNeemoStage, renderManipulativeHtml, renderNeemoSvg } from "./visuals.js";
+import { isSpeechInputSupported, listenToStudent, speakNeemoText, stopSpeaking } from "./voiceEngine.js";
 
 const AVATARS = ["🌟", "🦁", "🐘", "🚀", "🌺", "🦜"];
+
+const POKE_LINES = {
+  antenna: {
+    en: [
+      "Boop! My maths antenna is now supercharged! Ask me a hint!",
+      "Ping! Antenna tuned to Kerala syllabus power!",
+    ],
+    ml: [
+      "ബൂപ്പ്! എന്റെ കണക്ക് ആന്റിന ഇപ്പോൾ സൂപ്പർ ചാർജ് ആയി!",
+      "പിംഗ്! സംശയങ്ങൾ ചോദിക്കൂ, നമുക്ക് ഒരുമിച്ച് കണ്ടുപിടിക്കാം!",
+    ],
+  },
+  head: {
+    en: [
+      "High five! Even robots love thinking through tricky puzzles!",
+      "Hey buddy! Tap the visual blocks or ask me anything!",
+    ],
+    ml: [
+      "ഹൈ ഫൈവ്! കണക്ക് പസിലുകൾ ഒരുമിച്ച് ചെയ്യാൻ എനിക്ക് വലിയ ഇഷ്ടമാണ്!",
+      "ഹലോ കൂട്ടുകാരാ! എന്തെങ്കിലും സൂചന വേണോ?",
+    ],
+  },
+  belly: {
+    en: [
+      "Hehe, that tickles! Ready to catch my next sneaky mistake?",
+      "Giggle! Every mistake we fix makes our Maths badge shine!",
+    ],
+    ml: [
+      "ഹഹ, ഇക്കിളിയാകുന്നു! എന്റെ അടുത്ത തെറ്റ് കണ്ടുപിടിക്കാൻ തയ്യാറാണോ?",
+      "ഹഹ! നമ്മൾ തിരുത്തുന്ന ഓരോ തെറ്റും നമ്മളെ മിടുക്കരാക്കും!",
+    ],
+  },
+};
 
 const state = {
   store: loadStore(),
@@ -24,6 +58,11 @@ const state = {
   solveFeedback: null,
   hintIndex: 0,
   neemoMood: "curious",
+  isSpeaking: false,
+  isListening: false,
+  voiceEnabled: true,
+  reactionType: "",
+  activeRecognition: null,
   manipulativeState: {},
   chatMessages: [],
   chatBusy: false,
@@ -443,10 +482,18 @@ function renderWorkspaceView() {
       <div class="card">${activityHtml}</div>
 
       <aside class="card neemo-panel">
-        <div class="neemo-header">
-          ${renderNeemoSvg(state.neemoMood, 64)}
+        ${renderInteractiveNeemoStage({
+          mood: state.neemoMood,
+          isSpeaking: state.isSpeaking,
+          isListening: state.isListening,
+          reactionType: state.reactionType,
+          lang,
+          voiceEnabled: state.voiceEnabled,
+          micSupported: isSpeechInputSupported(),
+        })}
+        <div class="neemo-header" style="padding-bottom:6px;">
           <div>
-            <h3 style="margin:0;color:var(--navy);font-size:1.05rem;">${t(lang, "chatTitle")}</h3>
+            <h3 style="margin:0;color:var(--navy);font-size:1rem;">${t(lang, "chatTitle")}</h3>
             <small class="muted">${t(lang, "chatSubtitle")}</small>
           </div>
         </div>
@@ -598,6 +645,20 @@ function render() {
   }
 }
 
+function speakIfEnabled(text) {
+  if (!state.voiceEnabled || !text) return;
+  speakNeemoText(text, getLang(), {
+    onStart: () => {
+      state.isSpeaking = true;
+      render();
+    },
+    onEnd: () => {
+      state.isSpeaking = false;
+      render();
+    },
+  });
+}
+
 async function sendChatToNeemo(userText) {
   const lang = getLang();
   const profile = getActiveProfile();
@@ -625,6 +686,7 @@ async function sendChatToNeemo(userText) {
   state.aiEngineMode = res.source || state.aiEngineMode;
   state.chatMessages.push({ role: "neemo", text: res.reply });
   render();
+  speakIfEnabled(res.reply);
 }
 
 // Delegated event handling
@@ -729,6 +791,77 @@ document.addEventListener("click", (e) => {
     sendChatToNeemo(getLang() === "ml" ? "സൂചന തരാമോ?" : "Give me a hint");
   } else if (action === "quick-chat") {
     sendChatToNeemo(target.dataset.text);
+  } else if (action === "toggle-voice") {
+    state.voiceEnabled = !state.voiceEnabled;
+    if (!state.voiceEnabled) {
+      stopSpeaking();
+      state.isSpeaking = false;
+    }
+    render();
+  } else if (action === "poke-neemo") {
+    const zone = target.dataset.zone || "head";
+    const lang = getLang();
+    const lines = POKE_LINES[zone]?.[lang] || POKE_LINES.head.en;
+    const reply = lines[Math.floor(Math.random() * lines.length)];
+    state.reactionType = zone;
+    state.neemoMood = zone === "belly" ? "celebrating" : "curious";
+    state.chatMessages.push({ role: "neemo", text: reply });
+    render();
+    speakIfEnabled(reply);
+    setTimeout(() => {
+      if (state.reactionType === zone) {
+        state.reactionType = "";
+        render();
+      }
+    }, 600);
+  } else if (action === "talk-neemo") {
+    const lang = getLang();
+    if (state.isListening && state.activeRecognition) {
+      state.activeRecognition.stop();
+      state.isListening = false;
+      state.activeRecognition = null;
+      render();
+      return;
+    }
+    if (!isSpeechInputSupported()) {
+      const msg =
+        lang === "ml"
+          ? "വോയ്സ് ഇൻപുട്ടിന് Chrome അല്ലെങ്കിൽ Android ബ്രൗസർ ഉപയോഗിക്കൂ—അല്ലെങ്കിൽ താഴെ ടൈപ്പ് ചെയ്യാം!"
+          : "Voice mic works best in Chrome, Edge, or Android! You can also type your question below.";
+      state.chatMessages.push({ role: "neemo", text: msg });
+      render();
+      speakIfEnabled(msg);
+      return;
+    }
+    stopSpeaking();
+    state.isSpeaking = false;
+    state.isListening = true;
+    state.neemoMood = "curious";
+    render();
+    state.activeRecognition = listenToStudent(lang, {
+      onResult: (transcript) => {
+        state.isListening = false;
+        state.activeRecognition = null;
+        sendChatToNeemo(transcript);
+      },
+      onError: () => {
+        state.isListening = false;
+        state.activeRecognition = null;
+        const msg =
+          lang === "ml"
+            ? "ശബ്ദം വ്യക്തമായി കേട്ടില്ല—ഒരിക്കൽ കൂടി മൈക്കിൽ തൊട്ട് പറയൂ!"
+            : "I didn't catch that clearly—tap the mic and try once more!";
+        state.chatMessages.push({ role: "neemo", text: msg });
+        render();
+      },
+      onEnd: () => {
+        if (state.isListening) {
+          state.isListening = false;
+          state.activeRecognition = null;
+          render();
+        }
+      },
+    });
   } else if (action === "pick-mistake-step") {
     state.mistakeStepPicked = Number(target.dataset.stepId);
     state.mistakeWhyPicked = null;
@@ -749,10 +882,12 @@ document.addEventListener("click", (e) => {
         detail: hunt.topic,
       });
       saveStore(state.store);
+      render();
+      speakIfEnabled(hunt.neemoReaction[getLang()]);
     } else {
       state.neemoMood = "thinking";
+      render();
     }
-    render();
   } else if (action === "answer-quiz") {
     const q = chapter.quiz[state.quizIndex % chapter.quiz.length];
     const picked = target.dataset.option;
@@ -836,6 +971,7 @@ document.addEventListener("submit", (e) => {
       saveStore(state.store);
     }
     render();
+    speakIfEnabled(result.message);
   } else if (e.target.id === "chatForm") {
     e.preventDefault();
     const chatInput = document.getElementById("chatInput");

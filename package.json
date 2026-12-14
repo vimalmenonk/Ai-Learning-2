@@ -4,6 +4,9 @@
   "private": true,
   "description": "Maths Manteraz (NEEMO) Phase-0 Validation Prototype for KSUM Idea Grant",
   "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev-server.mjs"
+  },
   "engines": {
     "node": ">=18.0.0"
   }
