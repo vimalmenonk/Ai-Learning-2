@@ -1,0 +1,870 @@
+import { CHAPTERS, getChapterById } from "./curriculum.js";
+import { t } from "./i18n.js";
+import { askNeemoHybrid, evaluateSolveAttempt } from "./mathEngine.js";
+import { createStudentProfile, loadStore, recordLearningEvent, saveStore } from "./storage.js";
+import { renderManipulativeHtml, renderNeemoSvg } from "./visuals.js";
+
+const AVATARS = ["🌟", "🦁", "🐘", "🚀", "🌺", "🦜"];
+
+const state = {
+  store: loadStore(),
+  view: "chapters", // "chapters" | "workspace" | "growth" | "parent"
+  activeChapterId: "fractions",
+  mode: "lesson", // "lesson" | "solve" | "mistake_hunt" | "quiz"
+  lessonIndex: 0,
+  solveIndex: 0,
+  mistakeIndex: 0,
+  quizIndex: 0,
+  quizScore: 0,
+  quizAnswered: null,
+  quizFinished: false,
+  mistakeStepPicked: null,
+  mistakeWhyPicked: null,
+  mistakeCompleted: false,
+  solveFeedback: null,
+  hintIndex: 0,
+  neemoMood: "curious",
+  manipulativeState: {},
+  chatMessages: [],
+  chatBusy: false,
+  aiEngineMode: "deterministic-local",
+  parentUnlocked: false,
+  parentPinError: false,
+  selectedAvatar: "🌟",
+};
+
+function getActiveProfile() {
+  const id = state.store.activeProfileId;
+  return id ? state.store.profiles[id] || null : null;
+}
+
+function getLang() {
+  return state.store.lang === "ml" ? "ml" : "en";
+}
+
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function resetActivityVisualState() {
+  state.manipulativeState = {};
+  state.solveFeedback = null;
+  state.hintIndex = 0;
+  state.mistakeStepPicked = null;
+  state.mistakeWhyPicked = null;
+  state.mistakeCompleted = false;
+  state.neemoMood = state.mode === "mistake_hunt" ? "oops" : "curious";
+}
+
+function seedChatWelcome() {
+  const lang = getLang();
+  const profile = getActiveProfile();
+  const name = profile ? profile.nickname : "";
+  state.chatMessages = [
+    {
+      role: "neemo",
+      text:
+        lang === "ml"
+          ? `ഹലോ ${name}! ഞാൻ നീമോ. നമുക്ക് പേടിയില്ലാതെ ഒരുമിച്ച് കണക്ക് പഠിക്കാം—സൂചന വേണമെങ്കിൽ ചോദിക്കൂ!`
+          : `Hi ${name}! I'm NEEMO. Let's explore maths together—ask me for a hint anytime, and watch out for my sneaky mistakes!`,
+    },
+  ];
+}
+
+function renderHeader() {
+  const lang = getLang();
+  const profile = getActiveProfile();
+  const header = document.getElementById("appHeader");
+
+  header.innerHTML = `
+    <div class="header-inner">
+      <div class="brand" data-nav="chapters">
+        <div class="brand-logo">M</div>
+        <div>
+          <h1>${t(lang, "brandTitle")}</h1>
+          <small>${t(lang, "brandSubtitle")}</small>
+        </div>
+      </div>
+      <div class="header-actions">
+        ${
+          profile
+            ? `
+          <button type="button" class="nav-pill ${state.view === "chapters" || state.view === "workspace" ? "active" : ""}" data-nav="chapters">📚 ${t(lang, "navHome")}</button>
+          <button type="button" class="nav-pill ${state.view === "growth" ? "active" : ""}" data-nav="growth">🌱 ${t(lang, "navProgress")}</button>
+          <button type="button" class="nav-pill ${state.view === "parent" ? "active" : ""}" data-nav="parent">🛡️ ${t(lang, "navParent")}</button>
+          <button type="button" class="nav-pill" data-action="logout">${profile.avatar} ${t(lang, "logout")}</button>
+        `
+            : ""
+        }
+        <button type="button" class="nav-pill lang-pill" data-action="toggle-lang">🌐 ${t(lang, "switchLang")}</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderLoginView() {
+  const lang = getLang();
+  const profiles = Object.values(state.store.profiles);
+
+  return `
+    <div class="login-grid">
+      <div class="card">
+        <span class="badge-tag">${t(lang, "loginBadge")}</span>
+        <div style="display:flex;align-items:center;gap:14px;margin:6px 0;">
+          ${renderNeemoSvg("curious", 84)}
+          <div>
+            <h2 class="hero-title">${t(lang, "loginTitle")}</h2>
+          </div>
+        </div>
+        <p class="muted" style="line-height:1.55;">${t(lang, "loginSubtitle")}</p>
+        <div class="privacy-box">🛡️ ${t(lang, "privacyNotice")}</div>
+      </div>
+
+      <div class="card">
+        <form id="loginForm">
+          <div class="form-group">
+            <label for="nicknameInput">${t(lang, "nicknameLabel")}</label>
+            <input id="nicknameInput" class="input" required maxlength="20" placeholder="${t(lang, "nicknamePlaceholder")}" />
+          </div>
+          <div class="form-group">
+            <label for="gradeSelect">${t(lang, "gradeLabel")}</label>
+            <select id="gradeSelect">
+              <option value="1">Grade 1 (Age 6–7)</option>
+              <option value="2">Grade 2 (Age 7–8)</option>
+              <option value="3" selected>Grade 3 (Age 8–9)</option>
+              <option value="4">Grade 4 (Age 9–10)</option>
+              <option value="5">Grade 5 (Age 10–11)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>${t(lang, "avatarLabel")}</label>
+            <div class="avatar-picker">
+              ${AVATARS.map(
+                (av) =>
+                  `<button type="button" class="avatar-btn ${state.selectedAvatar === av ? "selected" : ""}" data-action="pick-avatar" data-avatar="${av}">${av}</button>`
+              ).join("")}
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">🚀 ${t(lang, "startLearning")}</button>
+        </form>
+
+        ${
+          profiles.length
+            ? `
+          <div style="margin-top:18px;border-top:1px solid var(--border);padding-top:14px;">
+            <div style="font-weight:800;font-size:0.86rem;color:var(--muted);margin-bottom:8px;">${t(lang, "existingProfiles")}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              ${profiles
+                .map(
+                  (p) =>
+                    `<button type="button" class="btn btn-outline btn-sm" data-action="select-profile" data-profile-id="${p.id}">${p.avatar} ${escapeHtml(p.nickname)} (G${p.grade})</button>`
+                )
+                .join("")}
+            </div>
+          </div>
+        `
+            : ""
+        }
+      </div>
+    </div>
+  `;
+}
+
+function renderChaptersView(profile) {
+  const lang = getLang();
+  const flaggedChapter = CHAPTERS.find((c) => profile.chapters?.[c.id]?.gapFlag);
+
+  return `
+    <div class="student-banner">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <div style="font-size:2.3rem;">${profile.avatar}</div>
+        <div>
+          <h2 style="margin:0;font-size:1.35rem;">${t(lang, "welcomeBack")}, ${escapeHtml(profile.nickname)}!</h2>
+          <div style="opacity:0.88;font-size:0.88rem;">Kerala SCERT • Grade ${profile.grade}</div>
+        </div>
+      </div>
+      <div class="stat-chips">
+        <div class="stat-chip">🌟 ${t(lang, "streakLabel")}: <strong>${profile.smallWins}</strong></div>
+        <div class="stat-chip">🕵️ ${t(lang, "mistakesCaughtLabel")}: <strong>${profile.mistakesCaught}</strong></div>
+      </div>
+    </div>
+
+    ${
+      flaggedChapter
+        ? `
+      <div class="revisit-banner">
+        <div>
+          <strong>💡 ${t(lang, "revisitBannerTitle")}</strong>
+          <div style="font-size:0.88rem;color:#78350f;">${flaggedChapter.title[lang]}</div>
+        </div>
+        <button type="button" class="btn btn-accent btn-sm" data-action="revisit-chapter" data-chapter-id="${flaggedChapter.id}">
+          🔁 ${t(lang, "revisitBannerBtn")}
+        </button>
+      </div>
+    `
+        : ""
+    }
+
+    <div style="margin-bottom:14px;">
+      <h2 style="margin:0 0 4px;color:var(--navy);">${t(lang, "chaptersTitle")}</h2>
+      <p class="muted" style="margin:0;">${t(lang, "chaptersSubtitle")}</p>
+    </div>
+
+    <div class="chapter-grid">
+      ${CHAPTERS.map((ch) => {
+        const stats = profile.chapters?.[ch.id] || { mastery: 0, mistakesFixed: 0 };
+        return `
+          <div class="card chapter-card" style="border-top-color:${ch.color};">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <span style="font-size:1.8rem;">${ch.icon}</span>
+                <span class="badge-tag" style="margin:0;">${ch.gradeRange[lang]}</span>
+              </div>
+              <h3 style="margin:4px 0 6px;color:var(--navy);">${ch.title[lang]}</h3>
+              <p class="muted" style="font-size:0.9rem;line-height:1.45;margin:0 0 12px;">${ch.summary[lang]}</p>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:0.8rem;font-weight:800;margin-bottom:5px;">
+                <span>${lang === "ml" ? "പുരോഗതി" : "Concept Growth"}</span>
+                <span>${stats.mastery}%</span>
+              </div>
+              <div class="progress-track" style="margin-bottom:12px;">
+                <div class="progress-fill" style="width:${stats.mastery}%;background:${ch.color};"></div>
+              </div>
+              <button type="button" class="btn btn-primary" style="width:100%;" data-action="open-chapter" data-chapter-id="${ch.id}">
+                ${lang === "ml" ? "പഠനം തുടങ്ങാം" : "Open Chapter"} →
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("")}
+    </div>
+  `;
+}
+
+function getCurrentProblemContext(chapter) {
+  if (state.mode === "solve") {
+    return chapter.solveProblems[state.solveIndex % chapter.solveProblems.length];
+  }
+  if (state.mode === "mistake_hunt") {
+    return chapter.mistakeHunts[state.mistakeIndex % chapter.mistakeHunts.length];
+  }
+  return null;
+}
+
+function renderWorkspaceView() {
+  const lang = getLang();
+  const chapter = getChapterById(state.activeChapterId);
+
+  let activityHtml = "";
+  if (state.mode === "lesson") {
+    const lesson = chapter.lessons[state.lessonIndex % chapter.lessons.length];
+    activityHtml = `
+      <div>
+        <span class="badge-tag">${chapter.icon} ${chapter.title[lang]}</span>
+        <h2 style="margin:4px 0 10px;color:var(--navy);">${lesson.title[lang]}</h2>
+        <p style="line-height:1.6;color:var(--text);font-size:1rem;">${lesson.body[lang]}</p>
+        ${renderManipulativeHtml(lesson.visual, lang, state.manipulativeState)}
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:16px;">
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn btn-outline btn-sm" data-action="prev-lesson">← ${t(lang, "prevExample")}</button>
+            <button type="button" class="btn btn-outline btn-sm" data-action="next-lesson">${t(lang, "nextExample")} →</button>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" data-action="switch-mode" data-mode="solve">${t(lang, "modeSolve")} →</button>
+        </div>
+      </div>
+    `;
+  } else if (state.mode === "solve") {
+    const prob = chapter.solveProblems[state.solveIndex % chapter.solveProblems.length];
+    activityHtml = `
+      <div>
+        <span class="badge-tag">🤝 ${t(lang, "modeSolve")} (${state.solveIndex + 1}/${chapter.solveProblems.length})</span>
+        <h3 style="margin:6px 0 10px;color:var(--navy);line-height:1.45;">${prob.question[lang]}</h3>
+        ${renderManipulativeHtml(prob.visualPrompt, lang, state.manipulativeState)}
+        <form id="solveForm" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;">
+          <input id="solveInput" class="input" style="flex:1;min-width:170px;" placeholder="${t(lang, "yourAnswerPlaceholder")}" autocomplete="off" />
+          <button type="submit" class="btn btn-primary">${t(lang, "checkAnswer")}</button>
+          <button type="button" class="btn btn-outline" data-action="ask-hint">💡 ${t(lang, "needHint")}</button>
+        </form>
+        ${
+          state.solveFeedback
+            ? `
+          <div class="feedback-box ${state.solveFeedback.ok ? "feedback-success" : "feedback-hint"}">
+            ${state.solveFeedback.ok ? `🎉 ${t(lang, "solveSuccessTitle")}<br/>` : ""}${escapeHtml(state.solveFeedback.message)}
+          </div>
+        `
+            : ""
+        }
+        <div style="display:flex;justify-content:space-between;margin-top:16px;">
+          <button type="button" class="btn btn-outline btn-sm" data-action="next-solve">${t(lang, "nextProblem")} →</button>
+          <button type="button" class="btn btn-accent btn-sm" data-action="switch-mode" data-mode="mistake_hunt">🕵️ ${t(lang, "modeMistake")} →</button>
+        </div>
+      </div>
+    `;
+  } else if (state.mode === "mistake_hunt") {
+    const hunt = chapter.mistakeHunts[state.mistakeIndex % chapter.mistakeHunts.length];
+    const wrongStep = hunt.steps.find((s) => s.isWrong);
+    const foundWrongStep = state.mistakeStepPicked === wrongStep?.id;
+
+    activityHtml = `
+      <div>
+        <span class="badge-tag" style="background:var(--amber-soft);color:#92400e;">🕵️ ${t(lang, "modeMistake")} (${state.mistakeIndex + 1}/${chapter.mistakeHunts.length})</span>
+        <h3 style="margin:6px 0 8px;color:var(--navy);">${hunt.question[lang]}</h3>
+        <p class="muted" style="font-size:0.9rem;margin:0 0 10px;">${t(lang, "mistakePrompt")}</p>
+
+        <div class="step-list">
+          ${hunt.steps
+            .map((step) => {
+              let cls = "";
+              if (state.mistakeStepPicked === step.id) {
+                cls = step.isWrong ? "selected-wrong" : "selected-safe";
+              }
+              return `<button type="button" class="step-card ${cls}" data-action="pick-mistake-step" data-step-id="${step.id}">${escapeHtml(step.text[lang])}</button>`;
+            })
+            .join("")}
+        </div>
+
+        ${
+          state.mistakeStepPicked && !foundWrongStep
+            ? `<div class="feedback-box feedback-hint">🤔 ${
+                lang === "ml" ? "ആ സ്റ്റെപ്പ് ശരിയാണ്! അടുത്ത സ്റ്റെപ്പുകൾ ഒന്ന് കൂടി ശ്രദ്ധിച്ചു നോക്കൂ." : "Actually, that step is fine! Look closely at the other step where NEEMO calculates."
+              }</div>`
+            : ""
+        }
+
+        ${
+          foundWrongStep
+            ? `
+          <div style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px;">
+            <p style="font-weight:800;color:var(--navy);margin:0 0 10px;">✅ ${t(lang, "whyWrongPrompt")}</p>
+            ${hunt.whyOptions
+              .map((opt) => {
+                let cls = "";
+                if (state.mistakeWhyPicked === opt.id) {
+                  cls = opt.correct ? "correct" : "wrong";
+                }
+                return `<button type="button" class="quiz-option ${cls}" data-action="pick-mistake-why" data-why-id="${opt.id}">${escapeHtml(opt.text[lang])}</button>`;
+              })
+              .join("")}
+          </div>
+        `
+            : ""
+        }
+
+        ${
+          state.mistakeCompleted
+            ? `
+          <div class="feedback-box feedback-success">
+            🕵️ ${t(lang, "mistakeCaughtTitle")}<br/>
+            ${escapeHtml(hunt.neemoReaction[lang])}
+          </div>
+        `
+            : state.mistakeWhyPicked && !state.mistakeCompleted
+            ? `<div class="feedback-box feedback-hint">${
+                lang === "ml" ? "വീണ്ടും ആലോചിച്ചു നോക്കൂ—ഏതാണ് ശരിയായ കാരണം?" : "Almost! Re-read the choices and think about how place value or piece sizes work."
+              }</div>`
+            : ""
+        }
+
+        <div style="display:flex;justify-content:space-between;margin-top:16px;">
+          <button type="button" class="btn btn-outline btn-sm" data-action="next-mistake">${t(lang, "nextProblem")} →</button>
+          <button type="button" class="btn btn-success btn-sm" data-action="switch-mode" data-mode="quiz">📝 ${t(lang, "modeQuiz")} →</button>
+        </div>
+      </div>
+    `;
+  } else if (state.mode === "quiz") {
+    if (state.quizFinished) {
+      activityHtml = `
+        <div style="text-align:center;padding:12px 0;">
+          <div style="font-size:2.6rem;">🏆</div>
+          <h2 style="color:var(--navy);margin:6px 0;">${t(lang, "quizScoreTitle")}</h2>
+          <p style="font-size:1.1rem;font-weight:800;color:var(--green);">${state.quizScore} / ${chapter.quiz.length}</p>
+          <p class="muted">${
+            lang === "ml"
+              ? "നല്ല ശ്രമം! തെറ്റുകളിൽ നിന്നാണ് നമ്മൾ കൂടുതൽ പഠിക്കുന്നത്."
+              : "Wonderful effort! Every question helps grow your mathematical confidence."
+          }</p>
+          <div style="display:flex;justify-content:center;gap:10px;margin-top:14px;">
+            <button type="button" class="btn btn-outline" data-action="restart-quiz">🔁 ${lang === "ml" ? "വീണ്ടും കളിക്കാം" : "Try Again"}</button>
+            <button type="button" class="btn btn-primary" data-nav="chapters">${t(lang, "backToChapters")}</button>
+          </div>
+        </div>
+      `;
+    } else {
+      const q = chapter.quiz[state.quizIndex % chapter.quiz.length];
+      activityHtml = `
+        <div>
+          <span class="badge-tag">📝 ${t(lang, "quizStartTitle")} (${state.quizIndex + 1}/${chapter.quiz.length})</span>
+          <h3 style="margin:8px 0 14px;color:var(--navy);">${q.prompt[lang]}</h3>
+          <div>
+            ${q.options
+              .map((opt) => {
+                let cls = "";
+                if (state.quizAnswered !== null) {
+                  if (opt === q.answer) cls = "correct";
+                  else if (opt === state.quizAnswered) cls = "wrong";
+                }
+                return `<button type="button" class="quiz-option ${cls}" data-action="answer-quiz" data-option="${escapeHtml(opt)}" ${state.quizAnswered !== null ? "disabled" : ""}>${escapeHtml(opt)}</button>`;
+              })
+              .join("")}
+          </div>
+          ${
+            state.quizAnswered !== null
+              ? `
+            <div style="margin-top:12px;display:flex;justify-content:flex-end;">
+              <button type="button" class="btn btn-primary btn-sm" data-action="next-quiz">${t(lang, "nextProblem")} →</button>
+            </div>
+          `
+              : ""
+          }
+        </div>
+      `;
+    }
+  }
+
+  return `
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;">
+      <button type="button" class="btn btn-outline btn-sm" data-nav="chapters">← ${t(lang, "backToChapters")}</button>
+      <span class="muted" style="font-size:0.8rem;font-weight:700;">${t(lang, "aiModeLabel")}: ${escapeHtml(state.aiEngineMode)}</span>
+    </div>
+
+    <div class="mode-tabs">
+      <button type="button" class="mode-tab ${state.mode === "lesson" ? "active" : ""}" data-action="switch-mode" data-mode="lesson">${t(lang, "modeLesson")}</button>
+      <button type="button" class="mode-tab ${state.mode === "solve" ? "active" : ""}" data-action="switch-mode" data-mode="solve">${t(lang, "modeSolve")}</button>
+      <button type="button" class="mode-tab ${state.mode === "mistake_hunt" ? "active" : ""}" data-action="switch-mode" data-mode="mistake_hunt">${t(lang, "modeMistake")}</button>
+      <button type="button" class="mode-tab ${state.mode === "quiz" ? "active" : ""}" data-action="switch-mode" data-mode="quiz">${t(lang, "modeQuiz")}</button>
+    </div>
+
+    <div class="workspace-layout">
+      <div class="card">${activityHtml}</div>
+
+      <aside class="card neemo-panel">
+        <div class="neemo-header">
+          ${renderNeemoSvg(state.neemoMood, 64)}
+          <div>
+            <h3 style="margin:0;color:var(--navy);font-size:1.05rem;">${t(lang, "chatTitle")}</h3>
+            <small class="muted">${t(lang, "chatSubtitle")}</small>
+          </div>
+        </div>
+        <div class="chat-feed" id="chatFeed">
+          ${state.chatMessages
+            .map((m) => `<div class="chat-msg ${m.role === "neemo" ? "neemo" : "student"}">${escapeHtml(m.text)}</div>`)
+            .join("")}
+        </div>
+        <div class="quick-prompts">
+          <button type="button" class="chip-btn" data-action="quick-chat" data-text="${t(lang, "quickHintBtn")}">💡 ${t(lang, "quickHintBtn")}</button>
+          <button type="button" class="chip-btn" data-action="quick-chat" data-text="${t(lang, "quickExampleBtn")}">🧩 ${t(lang, "quickExampleBtn")}</button>
+        </div>
+        <form id="chatForm" class="chat-input-row">
+          <input id="chatInput" class="input" placeholder="${t(lang, "chatPlaceholder")}" ${state.chatBusy ? "disabled" : ""} />
+          <button type="submit" class="btn btn-primary btn-sm" ${state.chatBusy ? "disabled" : ""}>${t(lang, "sendBtn")}</button>
+        </form>
+      </aside>
+    </div>
+  `;
+}
+
+function renderGrowthView(profile) {
+  const lang = getLang();
+  return `
+    <div class="card">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+        <div>
+          <h2 style="margin:0 0 4px;color:var(--navy);">🌱 ${t(lang, "growthTitle")}</h2>
+          <p class="muted" style="margin:0;">${t(lang, "growthSubtitle")}</p>
+        </div>
+        <div style="display:flex;gap:10px;">
+          <span class="badge-tag">🌟 ${profile.smallWins} ${t(lang, "streakLabel")}</span>
+          <span class="badge-tag" style="background:var(--green-soft);color:#065f46;">🕵️ ${profile.mistakesCaught} ${t(lang, "mistakesCaughtLabel")}</span>
+        </div>
+      </div>
+
+      <div class="growth-grid">
+        ${CHAPTERS.map((ch) => {
+          const stats = profile.chapters?.[ch.id] || { mastery: 0, attempts: 0, correct: 0, mistakesFixed: 0, gapFlag: false };
+          return `
+            <div class="card" style="box-shadow:none;background:#f8fafc;">
+              <div style="font-size:1.5rem;">${ch.icon}</div>
+              <h4 style="margin:6px 0;color:var(--navy);">${ch.title[lang]}</h4>
+              <div class="progress-track" style="margin:8px 0;">
+                <div class="progress-fill" style="width:${stats.mastery}%;background:${ch.color};"></div>
+              </div>
+              <div style="font-size:0.84rem;color:var(--muted);">
+                ${lang === "ml" ? "വളർച്ച" : "Mastery"}: <strong>${stats.mastery}%</strong> •
+                ${lang === "ml" ? "തിരുത്തിയ തെറ്റുകൾ" : "Mistakes Fixed"}: <strong>${stats.mistakesFixed}</strong>
+              </div>
+              ${
+                stats.gapFlag
+                  ? `<div style="margin-top:8px;color:#b45309;font-size:0.82rem;font-weight:700;">💡 ${
+                      lang === "ml" ? "അടിസ്ഥാനം ഒരിക്കൽ കൂടി നോക്കാം" : "Recommended: Revisit basics"
+                    }</div>`
+                  : ""
+              }
+            </div>
+          `;
+        }).join("")}
+      </div>
+    </div>
+  `;
+}
+
+function renderParentView(profile) {
+  const lang = getLang();
+  if (!state.parentUnlocked) {
+    return `
+      <div class="card" style="max-width:460px;margin:20px auto;">
+        <h2 style="margin-top:0;color:var(--navy);">🛡️ ${t(lang, "parentTitle")}</h2>
+        <p class="muted">${t(lang, "parentPinPrompt")}</p>
+        <form id="parentPinForm" style="display:flex;gap:10px;">
+          <input id="parentPinInput" type="password" maxlength="8" class="input" placeholder="1234" required />
+          <button type="submit" class="btn btn-primary">${t(lang, "unlockBtn")}</button>
+        </form>
+        ${state.parentPinError ? `<p style="color:var(--red);font-weight:700;margin-bottom:0;">Incorrect PIN (demo PIN is 1234)</p>` : ""}
+      </div>
+    `;
+  }
+
+  const events = profile.recentEvents || [];
+  return `
+    <div class="card">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+        <div>
+          <h2 style="margin:0 0 4px;color:var(--navy);">🛡️ ${t(lang, "parentTitle")}</h2>
+          <p class="muted" style="margin:0;">${t(lang, "parentUnlockedNote")}</p>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" data-action="reset-profile">${t(lang, "resetProgress")}</button>
+      </div>
+
+      <div class="growth-grid" style="margin-top:18px;">
+        <div class="card" style="box-shadow:none;background:#f8fafc;">
+          <strong>Student Profile</strong>
+          <p class="muted">${profile.avatar} ${escapeHtml(profile.nickname)} • Grade ${profile.grade}</p>
+          <p style="margin:0;font-size:0.88rem;">AI Engine Mode: <strong>${escapeHtml(state.aiEngineMode)}</strong></p>
+        </div>
+        <div class="card" style="box-shadow:none;background:#f8fafc;">
+          <strong>Safety & Pedagogy Guardrails</strong>
+          <ul style="margin:8px 0 0;padding-left:18px;font-size:0.86rem;color:var(--muted);">
+            <li>No direct answer spoiling during active problems</li>
+            <li>PII & off-topic prompt filtering active</li>
+            <li>Local-only privacy storage (no ads/trackers)</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3 style="color:var(--navy);margin:20px 0 10px;">Recent Learning Activity</h3>
+      ${
+        events.length
+          ? `<ul style="margin:0;padding-left:18px;font-size:0.9rem;line-height:1.7;">
+              ${events
+                .slice(0, 8)
+                .map(
+                  (ev) =>
+                    `<li><strong>[${escapeHtml(ev.chapterId)}]</strong> ${escapeHtml(ev.type)} — ${
+                      ev.success ? "✅ Success" : "💡 Practiced / Hint used"
+                    } (${escapeHtml(ev.detail || "")})</li>`
+                )
+                .join("")}
+            </ul>`
+          : `<p class="muted">No activities completed yet in this session.</p>`
+      }
+    </div>
+  `;
+}
+
+function render() {
+  renderHeader();
+  const main = document.getElementById("appMain");
+  const profile = getActiveProfile();
+
+  if (!profile) {
+    main.innerHTML = renderLoginView();
+    return;
+  }
+
+  if (state.view === "workspace") {
+    main.innerHTML = renderWorkspaceView();
+    const feed = document.getElementById("chatFeed");
+    if (feed) feed.scrollTop = feed.scrollHeight;
+  } else if (state.view === "growth") {
+    main.innerHTML = renderGrowthView(profile);
+  } else if (state.view === "parent") {
+    main.innerHTML = renderParentView(profile);
+  } else {
+    main.innerHTML = renderChaptersView(profile);
+  }
+}
+
+async function sendChatToNeemo(userText) {
+  const lang = getLang();
+  const profile = getActiveProfile();
+  const chapter = getChapterById(state.activeChapterId);
+  const problem = getCurrentProblemContext(chapter);
+
+  state.chatMessages.push({ role: "student", text: userText });
+  state.chatBusy = true;
+  state.neemoMood = "thinking";
+  render();
+
+  const res = await askNeemoHybrid({
+    message: userText,
+    lang,
+    grade: profile?.grade || 3,
+    mode: state.mode === "mistake_hunt" ? "mistake_hunt" : "solve",
+    problem,
+    history: state.chatMessages.slice(-6),
+    hintIndex: state.hintIndex,
+  });
+
+  state.hintIndex += 1;
+  state.chatBusy = false;
+  state.neemoMood = res.mood || "curious";
+  state.aiEngineMode = res.source || state.aiEngineMode;
+  state.chatMessages.push({ role: "neemo", text: res.reply });
+  render();
+}
+
+// Delegated event handling
+document.addEventListener("click", (e) => {
+  const target = e.target.closest("[data-action], [data-nav]");
+  if (!target) return;
+
+  const nav = target.dataset.nav;
+  if (nav) {
+    state.view = nav;
+    if (nav !== "parent") state.parentPinError = false;
+    render();
+    return;
+  }
+
+  const action = target.dataset.action;
+  const profile = getActiveProfile();
+  const chapter = getChapterById(state.activeChapterId);
+
+  if (action === "toggle-lang") {
+    state.store.lang = getLang() === "en" ? "ml" : "en";
+    saveStore(state.store);
+    seedChatWelcome();
+    render();
+  } else if (action === "pick-avatar") {
+    state.selectedAvatar = target.dataset.avatar;
+    render();
+  } else if (action === "select-profile") {
+    state.store.activeProfileId = target.dataset.profileId;
+    saveStore(state.store);
+    state.view = "chapters";
+    seedChatWelcome();
+    render();
+  } else if (action === "logout") {
+    state.store.activeProfileId = null;
+    state.parentUnlocked = false;
+    saveStore(state.store);
+    render();
+  } else if (action === "open-chapter" || action === "revisit-chapter") {
+    state.activeChapterId = target.dataset.chapterId;
+    state.view = "workspace";
+    state.mode = "lesson";
+    state.lessonIndex = 0;
+    resetActivityVisualState();
+    seedChatWelcome();
+    render();
+  } else if (action === "switch-mode") {
+    state.mode = target.dataset.mode;
+    if (state.mode === "quiz") {
+      state.quizIndex = 0;
+      state.quizScore = 0;
+      state.quizAnswered = null;
+      state.quizFinished = false;
+    }
+    resetActivityVisualState();
+    render();
+  } else if (action === "prev-lesson") {
+    state.lessonIndex = (state.lessonIndex - 1 + chapter.lessons.length) % chapter.lessons.length;
+    resetActivityVisualState();
+    render();
+  } else if (action === "next-lesson") {
+    state.lessonIndex = (state.lessonIndex + 1) % chapter.lessons.length;
+    resetActivityVisualState();
+    render();
+  } else if (action === "next-solve") {
+    state.solveIndex = (state.solveIndex + 1) % chapter.solveProblems.length;
+    resetActivityVisualState();
+    render();
+  } else if (action === "next-mistake") {
+    state.mistakeIndex = (state.mistakeIndex + 1) % chapter.mistakeHunts.length;
+    resetActivityVisualState();
+    render();
+  } else if (action === "bundle-ten") {
+    const prob =
+      state.mode === "lesson"
+        ? chapter.lessons[state.lessonIndex % chapter.lessons.length].visual
+        : chapter.solveProblems[state.solveIndex % chapter.solveProblems.length].visualPrompt;
+    const curTens = state.manipulativeState.tens ?? prob.tens;
+    const curOnes = state.manipulativeState.ones ?? prob.ones;
+    if (curOnes >= 10) {
+      state.manipulativeState.tens = curTens + 1;
+      state.manipulativeState.ones = curOnes - 10;
+      state.neemoMood = "celebrating";
+      render();
+    }
+  } else if (action === "toggle-slice") {
+    const side = target.dataset.side;
+    const idx = Number(target.dataset.index);
+    const visual =
+      state.mode === "lesson"
+        ? chapter.lessons[state.lessonIndex % chapter.lessons.length].visual
+        : chapter.solveProblems[state.solveIndex % chapter.solveProblems.length].visualPrompt;
+    const base = state.manipulativeState[side] || visual[side];
+    state.manipulativeState[side] = [idx + 1, base[1]];
+    render();
+  } else if (action === "builder-slice") {
+    const idx = Number(target.dataset.index);
+    const current = state.manipulativeState.shadedCount ?? 0;
+    state.manipulativeState.shadedCount = current === idx + 1 ? idx : idx + 1;
+    render();
+  } else if (action === "ask-hint") {
+    sendChatToNeemo(getLang() === "ml" ? "സൂചന തരാമോ?" : "Give me a hint");
+  } else if (action === "quick-chat") {
+    sendChatToNeemo(target.dataset.text);
+  } else if (action === "pick-mistake-step") {
+    state.mistakeStepPicked = Number(target.dataset.stepId);
+    state.mistakeWhyPicked = null;
+    state.mistakeCompleted = false;
+    render();
+  } else if (action === "pick-mistake-why") {
+    const hunt = chapter.mistakeHunts[state.mistakeIndex % chapter.mistakeHunts.length];
+    const optId = target.dataset.whyId;
+    state.mistakeWhyPicked = optId;
+    const chosen = hunt.whyOptions.find((o) => o.id === optId);
+    if (chosen?.correct && !state.mistakeCompleted) {
+      state.mistakeCompleted = true;
+      state.neemoMood = "celebrating";
+      recordLearningEvent(profile, {
+        chapterId: chapter.id,
+        type: "mistake_hunt",
+        success: true,
+        detail: hunt.topic,
+      });
+      saveStore(state.store);
+    } else {
+      state.neemoMood = "thinking";
+    }
+    render();
+  } else if (action === "answer-quiz") {
+    const q = chapter.quiz[state.quizIndex % chapter.quiz.length];
+    const picked = target.dataset.option;
+    state.quizAnswered = picked;
+    const ok = picked === q.answer;
+    if (ok) {
+      state.quizScore += 1;
+      state.neemoMood = "celebrating";
+    } else {
+      state.neemoMood = "thinking";
+    }
+    recordLearningEvent(profile, {
+      chapterId: chapter.id,
+      type: "quiz",
+      success: ok,
+      detail: q.id,
+    });
+    saveStore(state.store);
+    render();
+  } else if (action === "next-quiz") {
+    if (state.quizIndex + 1 >= chapter.quiz.length) {
+      state.quizFinished = true;
+    } else {
+      state.quizIndex += 1;
+      state.quizAnswered = null;
+    }
+    render();
+  } else if (action === "restart-quiz") {
+    state.quizIndex = 0;
+    state.quizScore = 0;
+    state.quizAnswered = null;
+    state.quizFinished = false;
+    render();
+  } else if (action === "reset-profile") {
+    profile.smallWins = 0;
+    profile.mistakesCaught = 0;
+    profile.solvedTogether = 0;
+    profile.recentEvents = [];
+    Object.keys(profile.chapters).forEach((k) => {
+      profile.chapters[k] = { mastery: 0, attempts: 0, correct: 0, mistakesFixed: 0, gapFlag: false, quizBest: 0 };
+    });
+    saveStore(state.store);
+    render();
+  }
+});
+
+document.addEventListener("submit", (e) => {
+  if (e.target.id === "loginForm") {
+    e.preventDefault();
+    const nickname = document.getElementById("nicknameInput").value;
+    const grade = document.getElementById("gradeSelect").value;
+    if (!nickname.trim()) return;
+    const newProfile = createStudentProfile({
+      nickname,
+      grade,
+      avatar: state.selectedAvatar,
+    });
+    state.store.profiles[newProfile.id] = newProfile;
+    state.store.activeProfileId = newProfile.id;
+    saveStore(state.store);
+    state.view = "chapters";
+    seedChatWelcome();
+    render();
+  } else if (e.target.id === "solveForm") {
+    e.preventDefault();
+    const inputEl = document.getElementById("solveInput");
+    const chapter = getChapterById(state.activeChapterId);
+    const prob = chapter.solveProblems[state.solveIndex % chapter.solveProblems.length];
+    const result = evaluateSolveAttempt(prob, inputEl.value, getLang());
+    state.solveFeedback = result;
+    state.neemoMood = result.mood;
+
+    if (!result.empty) {
+      const profile = getActiveProfile();
+      recordLearningEvent(profile, {
+        chapterId: chapter.id,
+        type: "solve",
+        success: result.ok,
+        detail: prob.topic,
+      });
+      saveStore(state.store);
+    }
+    render();
+  } else if (e.target.id === "chatForm") {
+    e.preventDefault();
+    const chatInput = document.getElementById("chatInput");
+    const text = chatInput.value.trim();
+    if (!text) return;
+    chatInput.value = "";
+    sendChatToNeemo(text);
+  } else if (e.target.id === "parentPinForm") {
+    e.preventDefault();
+    const pin = document.getElementById("parentPinInput").value.trim();
+    if (pin === state.store.parentPin) {
+      state.parentUnlocked = true;
+      state.parentPinError = false;
+    } else {
+      state.parentPinError = true;
+    }
+    render();
+  }
+});
+
+// Check /api/health if deployed on Vercel (or local server supporting /api/health)
+fetch("/api/health")
+  .then((r) => (r.ok ? r.json() : null))
+  .then((data) => {
+    if (data?.aiMode) {
+      state.aiEngineMode = data.aiMode;
+      if (state.view === "workspace") render();
+    }
+  })
+  .catch(() => {});
+
+render();
