@@ -65,8 +65,19 @@ export const VOICE_PRESETS = {
   gentle: { labelEn: "Gentle Friend", labelMl: "ശാന്തമായ ശബ്ദം", pitch: 1.18, rate: 0.96 },
 };
 
+export const GEMINI_AI_VOICES = [
+  { id: "gemini:Puck", voiceName: "Puck", labelEn: "Puck (Playful Buddy • EN & ML)", labelMl: "പക്ക് (കളിക്കൂട്ടുകാരൻ • EN & ML)" },
+  { id: "gemini:Leda", voiceName: "Leda", labelEn: "Leda (Youthful & Warm • EN & ML)", labelMl: "ലീഡ (സൗമ്യമായ ശബ്ദം • EN & ML)" },
+  { id: "gemini:Aoede", voiceName: "Aoede", labelEn: "Aoede (Cheerful Storyteller • EN & ML)", labelMl: "അയോഡെ (കഥാകാരി • EN & ML)" },
+  { id: "gemini:Kore", voiceName: "Kore", labelEn: "Kore (Bright Helper • EN & ML)", labelMl: "കോറെ (സഹായി • EN & ML)" },
+];
+
+let activeAudio = null;
+let activeAudioUrl = null;
+let activeSpeechToken = 0;
+
 export function isSpeechOutputSupported() {
-  return typeof window !== "undefined" && "speechSynthesis" in window;
+  return typeof window !== "undefined" && ("speechSynthesis" in window || typeof Audio !== "undefined");
 }
 
 export function isSpeechInputSupported() {
@@ -75,8 +86,26 @@ export function isSpeechInputSupported() {
 }
 
 export function stopSpeaking() {
-  if (isSpeechOutputSupported()) {
+  activeSpeechToken += 1;
+  if (typeof window !== "undefined" && "speechSynthesis" in window) {
     window.speechSynthesis.cancel();
+  }
+  if (activeAudio) {
+    try {
+      activeAudio.pause();
+      activeAudio.src = "";
+    } catch {
+      // ignore
+    }
+    activeAudio = null;
+  }
+  if (activeAudioUrl) {
+    try {
+      URL.revokeObjectURL(activeAudioUrl);
+    } catch {
+      // ignore
+    }
+    activeAudioUrl = null;
   }
 }
 
@@ -102,52 +131,129 @@ function scoreVoiceForKids(v, lang) {
 }
 
 export function getAvailableVoices(lang = "en") {
-  if (!isSpeechOutputSupported()) return [];
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return [];
   const voices = window.speechSynthesis.getVoices() || [];
   return [...voices]
     .filter((v) => {
       const vl = (v.lang || "").toLowerCase();
-      return lang === "ml" ? vl.startsWith("ml") || vl.startsWith("en") : vl.startsWith("en") || vl.startsWith("ml");
+      // When Malayalam is active, show only genuine Malayalam device voices (not English-only ones)
+      return lang === "ml" ? vl.startsWith("ml") : vl.startsWith("en");
     })
     .sort((a, b) => scoreVoiceForKids(b, lang) - scoreVoiceForKids(a, lang));
 }
 
 function pickBestVoice(lang, preferredVoiceURI = "") {
-  if (!isSpeechOutputSupported()) return null;
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
   const voices = window.speechSynthesis.getVoices() || [];
   if (!voices.length) return null;
 
-  if (preferredVoiceURI) {
+  if (preferredVoiceURI && !preferredVoiceURI.startsWith("gemini:")) {
     const exact = voices.find((v) => v.voiceURI === preferredVoiceURI);
     if (exact) return exact;
   }
 
-  const sorted = [...voices].sort((a, b) => scoreVoiceForKids(b, lang) - scoreVoiceForKids(a, lang));
+  const langMatches = voices.filter((v) => {
+    const vl = (v.lang || "").toLowerCase();
+    return lang === "ml" ? vl.startsWith("ml") : vl.startsWith("en");
+  });
+  const pool = langMatches.length ? langMatches : voices;
+  const sorted = [...pool].sort((a, b) => scoreVoiceForKids(b, lang) - scoreVoiceForKids(a, lang));
   return sorted[0] || voices[0];
 }
 
+async function speakViaGeminiTts(cleanText, lang, voiceName, token, { onStart, onEnd, onTtsError } = {}) {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 14000);
+    const res = await fetch("/api/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: controller.signal,
+      body: JSON.stringify({ text: cleanText, lang, voiceName }),
+    });
+    clearTimeout(timer);
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      onTtsError?.(errData?.error || `TTS HTTP ${res.status}`);
+      return false;
+    }
+    if (token !== activeSpeechToken) return false;
+    const blob = await res.blob();
+    if (!blob.size || token !== activeSpeechToken) return false;
+
+    const url = URL.createObjectURL(blob);
+    const audio = new Audio(url);
+    activeAudio = audio;
+    activeAudioUrl = url;
+
+    return await new Promise((resolve) => {
+      const cleanup = (ok) => {
+        if (activeAudio === audio) activeAudio = null;
+        if (activeAudioUrl === url) {
+          URL.revokeObjectURL(url);
+          activeAudioUrl = null;
+        }
+        onEnd?.();
+        resolve(ok);
+      };
+
+      audio.onplay = () => {
+        if (token === activeSpeechToken) onStart?.();
+      };
+      audio.onended = () => cleanup(true);
+      audio.onerror = () => cleanup(false);
+
+      onStart?.();
+      audio.play().catch(() => cleanup(false));
+    });
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Speaks text using Web Speech Synthesis tuned with kid-friendly presets
- * and invokes callbacks for lip-sync animation.
+ * Speaks text using Gemini TTS (for Malayalam + AI Buddy Voices) or Browser Speech Synthesis,
+ * driving callbacks for real-time NEEMO lip-sync animation.
  */
-export function speakNeemoText(text, lang = "en", { preset = "buddy", voiceURI = "", onStart, onEnd } = {}) {
-  if (!isSpeechOutputSupported() || !text) {
+export async function speakNeemoText(text, lang = "en", { preset = "buddy", voiceURI = "", onStart, onEnd, onTtsError } = {}) {
+  if (!text) {
+    onEnd?.();
+    return false;
+  }
+
+  stopSpeaking();
+  const token = activeSpeechToken;
+
+  const cleanText = String(text)
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (!cleanText) {
+    onEnd?.();
+    return false;
+  }
+
+  // Use Gemini TTS when user picks a Gemini AI voice OR when Malayalam is active in Auto mode
+  const isGeminiChoice = voiceURI.startsWith("gemini:");
+  const shouldTryGeminiTts = isGeminiChoice || (!voiceURI && lang === "ml");
+  if (shouldTryGeminiTts) {
+    const chosenVoiceName = isGeminiChoice
+      ? voiceURI.slice("gemini:".length)
+      : preset === "gentle"
+      ? "Leda"
+      : "Puck";
+    const ok = await speakViaGeminiTts(cleanText, lang, chosenVoiceName, token, { onStart, onEnd, onTtsError });
+    if (ok || token !== activeSpeechToken) return ok;
+  }
+
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) {
     onEnd?.();
     return false;
   }
 
   try {
-    window.speechSynthesis.cancel();
-    const cleanText = String(text)
-      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "")
-      .replace(/\s+/g, " ")
-      .trim();
-
-    if (!cleanText) {
-      onEnd?.();
-      return false;
-    }
-
     const cfg = VOICE_PRESETS[preset] || VOICE_PRESETS.buddy;
     const utterance = new SpeechSynthesisUtterance(cleanText);
     const voice = pickBestVoice(lang, voiceURI);
@@ -163,7 +269,7 @@ export function speakNeemoText(text, lang = "en", { preset = "buddy", voiceURI =
     };
 
     utterance.onstart = () => {
-      onStart?.();
+      if (token === activeSpeechToken) onStart?.();
     };
     utterance.onend = finish;
     utterance.onerror = finish;

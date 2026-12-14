@@ -7,6 +7,7 @@ import {
   renderManipulativeHtml,
   renderNeemoSvg,
   renderNeemoVisualSlot,
+  renderVoiceSelectOptions,
 } from "./visuals.js";
 import {
   getAvailableVoices,
@@ -699,6 +700,11 @@ function speakIfEnabled(text) {
       state.isSpeaking = false;
       updateNeemoVisualOnly();
     },
+    onTtsError: (errMsg) => {
+      state.aiEngineMode = `TTS fallback (${String(errMsg).slice(0, 55)})`;
+      const aiEl = document.getElementById("aiModeLabel");
+      if (aiEl) aiEl.textContent = `${t(getLang(), "aiModeLabel")}: ${state.aiEngineMode}`;
+    },
   });
 }
 
@@ -750,7 +756,13 @@ document.addEventListener("click", (e) => {
   const chapter = getChapterById(state.activeChapterId);
 
   if (action === "toggle-lang") {
+    stopSpeaking();
+    state.isSpeaking = false;
     state.store.lang = getLang() === "en" ? "ml" : "en";
+    if (state.selectedVoiceURI && !state.selectedVoiceURI.startsWith("gemini:")) {
+      state.selectedVoiceURI = "";
+    }
+    state.availableVoices = getAvailableVoices(getLang());
     saveStore(state.store);
     seedChatWelcome();
     render();
@@ -1066,7 +1078,7 @@ document.addEventListener("change", (e) => {
 });
 
 function refreshBrowserVoices() {
-  if (!isSpeechOutputSupported()) return;
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
   const nextVoices = getAvailableVoices(getLang());
   const prevCount = state.availableVoices.length;
   state.availableVoices = nextVoices;
@@ -1075,22 +1087,16 @@ function refreshBrowserVoices() {
   if (activeId === "browserVoiceSelect" || activeId === "voicePresetSelect") return;
 
   const selectEl = document.getElementById("browserVoiceSelect");
-  if (state.view === "workspace" && !selectEl && nextVoices.length > 0 && prevCount === 0) {
-    render();
-  } else if (selectEl && nextVoices.length !== prevCount) {
-    const lang = getLang();
-    selectEl.innerHTML = [
-      `<option value="">✨ ${lang === "ml" ? "ഓട്ടോ (മികച്ച ശബ്ദം)" : "Auto Best Voice"} (${nextVoices.length})</option>`,
-      ...nextVoices.map((v) => {
-        const shortName = v.name.replace(/Microsoft |Google /g, "").slice(0, 38);
-        const sel = v.voiceURI === state.selectedVoiceURI ? "selected" : "";
-        return `<option value="${v.voiceURI.replace(/"/g, "&quot;")}" ${sel}>🗣️ ${shortName} (${v.lang})</option>`;
-      }),
-    ].join("");
+  if (selectEl && nextVoices.length !== prevCount) {
+    selectEl.innerHTML = renderVoiceSelectOptions({
+      lang: getLang(),
+      availableVoices: nextVoices,
+      selectedVoiceURI: state.selectedVoiceURI,
+    });
   }
 }
 
-if (isSpeechOutputSupported()) {
+if (typeof window !== "undefined" && "speechSynthesis" in window) {
   refreshBrowserVoices();
   window.speechSynthesis.addEventListener?.("voiceschanged", refreshBrowserVoices);
   setTimeout(refreshBrowserVoices, 500);

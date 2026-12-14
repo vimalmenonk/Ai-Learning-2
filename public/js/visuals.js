@@ -2,6 +2,7 @@
  * Custom Animated Buddy SVG Mascots (matching all 6 Student Badges: 🌟 🦁 🐘 🚀 🌺 🦜)
  * & Interactive Grade 1–5 Visual Manipulatives.
  */
+import { GEMINI_AI_VOICES } from "./voiceEngine.js";
 
 function getMoodFeatures(mood, cx = 70, eyeY = 50, mouthY = 64, isSpeaking = false, darkBg = true) {
   const eyeColor = darkBg ? "#fbbf24" : "#0f2744";
@@ -345,6 +346,40 @@ export function renderNeemoVisualSlot({ avatar = "🌟", mood = "curious", isSpe
   `;
 }
 
+export function renderVoiceSelectOptions({ lang = "en", availableVoices = [], selectedVoiceURI = "" }) {
+  const autoLabel =
+    lang === "ml"
+      ? `✨ ഓട്ടോ (Gemini മലയാളം AI + ${availableVoices.length} ഉപകരണ ശബ്ദങ്ങൾ)`
+      : `✨ Auto Best Voice (${GEMINI_AI_VOICES.length} AI + ${availableVoices.length} Device)`;
+
+  const aiGroupLabel = lang === "ml" ? "✨ നീമോ AI ശബ്ദങ്ങൾ (മലയാളം & English)" : "✨ NEEMO AI Voices (Malayalam & English)";
+  const deviceGroupLabel =
+    lang === "ml" ? "💻 ഉപകരണ മലയാളം ശബ്ദങ്ങൾ" : "💻 Device / Browser Voices";
+
+  const aiOptions = GEMINI_AI_VOICES.map((v) => {
+    const sel = v.id === selectedVoiceURI ? "selected" : "";
+    return `<option value="${v.id}" ${sel}>✨ ${lang === "ml" ? v.labelMl : v.labelEn}</option>`;
+  }).join("");
+
+  const deviceOptions = availableVoices.length
+    ? availableVoices
+        .map((v) => {
+          const shortName = v.name.replace(/Microsoft |Google /g, "").slice(0, 38);
+          const sel = v.voiceURI === selectedVoiceURI ? "selected" : "";
+          return `<option value="${v.voiceURI.replace(/"/g, "&quot;")}" ${sel}>🗣️ ${shortName} (${v.lang})</option>`;
+        })
+        .join("")
+    : `<option value="" disabled>${
+        lang === "ml" ? "(ഈ ഉപകരണത്തിൽ പ്രാദേശിക മലയാളം ശബ്ദമില്ല — മുകളിലെ AI ശബ്ദങ്ങൾ ഉപയോഗിക്കാം)" : "(No local device voices found — use AI voices above)"
+      }</option>`;
+
+  return `
+    <option value="">${autoLabel}</option>
+    <optgroup label="${aiGroupLabel}">${aiOptions}</optgroup>
+    <optgroup label="${deviceGroupLabel}">${deviceOptions}</optgroup>
+  `;
+}
+
 export function renderInteractiveNeemoStage({
   avatar = "🌟",
   mood = "curious",
@@ -390,20 +425,9 @@ export function renderInteractiveNeemoStage({
           <option value="gentle" ${voicePreset === "gentle" ? "selected" : ""}>🌟 ${lang === "ml" ? "ശാന്തമായ ശബ്ദം" : "Gentle"}</option>
         </select>
       </div>
-      ${
-        availableVoices.length
-          ? `<select id="browserVoiceSelect" class="voice-preset-select" style="width:100%;max-width:290px;" aria-label="Choose Voice">
-              <option value="">✨ ${lang === "ml" ? "ഓട്ടോ (മികച്ച ശബ്ദം)" : "Auto Best Voice"} (${availableVoices.length})</option>
-              ${availableVoices
-                .map((v) => {
-                  const shortName = v.name.replace(/Microsoft |Google /g, "").slice(0, 38);
-                  const sel = v.voiceURI === selectedVoiceURI ? "selected" : "";
-                  return `<option value="${v.voiceURI.replace(/"/g, "&quot;")}" ${sel}>🗣️ ${shortName} (${v.lang})</option>`;
-                })
-                .join("")}
-            </select>`
-          : ""
-      }
+      <select id="browserVoiceSelect" class="voice-preset-select" style="width:100%;max-width:290px;" aria-label="Choose Voice">
+        ${renderVoiceSelectOptions({ lang, availableVoices, selectedVoiceURI })}
+      </select>
     </div>
   `;
 }

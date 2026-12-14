@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 
 import healthHandler from "../api/health.js";
 import neemoHandler from "../api/neemo.js";
+import ttsHandler from "../api/tts.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, "..");
@@ -90,6 +91,11 @@ const server = http.createServer(async (req, res) => {
   if (urlPath === "/api/neemo") {
     req.body = await readJsonBody(req);
     return neemoHandler(req, enhanceResponse(res));
+  }
+
+  if (urlPath === "/api/tts") {
+    req.body = await readJsonBody(req);
+    return ttsHandler(req, enhanceResponse(res));
   }
 
   const relPath = urlPath === "/" ? "index.html" : urlPath.replace(/^\/+/, "");
