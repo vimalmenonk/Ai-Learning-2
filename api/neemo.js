@@ -27,23 +27,26 @@ function buildSystemPrompt({ grade, lang, mode, problem }) {
   const modeInstruction =
     mode === "mistake_hunt"
       ? "In this activity, YOU (NEEMO) intentionally made a math mistake on purpose so the student can be the detective and correct you. Stay humble, curious, and playful ('Oops, did I mix that up?'). Guide them to spot WHY the step is wrong without immediately revealing the exact fix."
-      : "In this activity, you and the student are solving the problem together step by step. NEVER hand over the final numeric/fraction answer directly. Ask one short guiding question or give a visual hint (using coconuts, laddoos, bananas, or fraction bars).";
+      : problem
+      ? "In this activity, you and the student are solving the current problem together step by step. Answer what the student asked directly, and NEVER hand over the final numeric/fraction answer to the current problem—give a helpful hint or short guiding question instead."
+      : "The student is currently exploring a lesson or chatting with you directly. Answer what the student actually asked or said in a warm, friendly, conversational way, and weave in simple Grade 1-5 Kerala maths curiosity when relevant.";
 
   const problemSummary = problem
-    ? `Current Topic: ${sanitizeText(problem.topic, 80)} | Question: ${sanitizeText(problem.question, 160)} | Expected Step Hint: ${sanitizeText(problem.hint, 160)}`
-    : "General Grade 1-5 Kerala mathematics conversation.";
+    ? `Student Grade: ${grade} | Current Topic: ${sanitizeText(problem.topic, 80)} | Question: ${sanitizeText(problem.question, 160)} | Expected Step Hint: ${sanitizeText(problem.hint, 160)}`
+    : `Student Grade: ${grade} | General Grade 1-5 Kerala mathematics conversation.`;
 
   return [
     "You are NEEMO, a friendly, trustworthy AI learning companion for Maths Manteraz (Kerala SCERT Grades 1-5, ages 6-11).",
-    "Core Personality: Warm, patient peer-learner. Celebrate small wins. Treat mistakes as normal stepping stones.",
+    "Core Personality: Warm, playful, patient peer-learner. Celebrate small wins. Treat mistakes as normal stepping stones.",
+    "Always respond directly and naturally to what the student just said or asked—do NOT ignore their message or repeat canned lines.",
     languageInstruction,
     modeInstruction,
     problemSummary,
     "Strict Child-Safety & Pedagogy Rules:",
-    "- Keep replies under 3 short sentences.",
+    "- Keep replies concise (1 to 3 short, kid-friendly sentences).",
     "- Never ask for personal info (name, school, phone, address).",
-    "- Never solve non-maths or unsafe topics; gently steer back to maths.",
-    "- Never give the final answer directly while the student is still working on the problem.",
+    "- Never discuss unsafe topics; if asked non-maths kid-friendly questions (like 'can you hear me?'), answer warmly and invite them back to maths.",
+    "- Never give away the final answer to an active problem while the student is still working on it.",
   ].join("\n");
 }
 
@@ -67,14 +70,38 @@ async function callGemini({ systemPrompt, userMessage, history }) {
   const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-  const contents = [];
-  for (const item of history.slice(-4)) {
-    contents.push({
-      role: item.role === "neemo" ? "model" : "user",
-      parts: [{ text: sanitizeText(item.text, 300) }],
-    });
+  // Build valid alternating user/model conversation history without duplicating the latest userMessage
+  const prior = history.slice(-6).filter((item) => item && typeof item.text === "string" && item.text.trim());
+  if (prior.length && prior[prior.length - 1].role !== "neemo" && sanitizeText(prior[prior.length - 1].text, 400) === userMessage) {
+    prior.pop();
   }
-  contents.push({ role: "user", parts: [{ text: userMessage }] });
+
+  const contents = [];
+  for (const item of prior) {
+    const role = item.role === "neemo" ? "model" : "user";
+    if (contents.length === 0 && role === "model") continue; // Gemini expects first turn to be user
+    const text = sanitizeText(item.text, 300);
+    if (!text) continue;
+    if (contents.length && contents[contents.length - 1].role === role) {
+      contents[contents.length - 1].parts[0].text += `\n${text}`;
+    } else {
+      contents.push({ role, parts: [{ text }] });
+    }
+  }
+
+  if (contents.length && contents[contents.length - 1].role === "user") {
+    contents[contents.length - 1].parts[0].text += `\n${userMessage}`;
+  } else {
+    contents.push({ role: "user", parts: [{ text: userMessage }] });
+  }
+
+  const generationConfig = {
+    temperature: 0.65,
+    maxOutputTokens: 350,
+  };
+  if (model.includes("2.5")) {
+    generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  }
 
   const response = await fetch(url, {
     method: "POST",
@@ -82,18 +109,17 @@ async function callGemini({ systemPrompt, userMessage, history }) {
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: systemPrompt }] },
       contents,
-      generationConfig: {
-        temperature: 0.55,
-        maxOutputTokens: 180,
-      },
+      generationConfig,
     }),
   });
 
   if (!response.ok) {
-    throw new Error(`Gemini API HTTP ${response.status}`);
+    const errText = await response.text().catch(() => "");
+    throw new Error(`Gemini API HTTP ${response.status}: ${errText.slice(0, 220)}`);
   }
   const data = await response.json();
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  const parts = data?.candidates?.[0]?.content?.parts || [];
+  const text = parts.map((p) => p.text || "").join(" ");
   return sanitizeText(text, 600);
 }
 
@@ -168,6 +194,7 @@ export default async function handler(req, res) {
   const hasGemini = Boolean(process.env.GEMINI_API_KEY);
   const hasOpenAI = Boolean(process.env.OPENAI_API_KEY);
 
+  let llmError = null;
   if (hasGemini || hasOpenAI) {
     try {
       const llmReply = hasGemini
@@ -181,7 +208,11 @@ export default async function handler(req, res) {
           mood: mode === "mistake_hunt" ? "oops" : "curious",
         });
       }
+      if (!llmReply) {
+        llmError = "Empty reply from LLM";
+      }
     } catch (err) {
+      llmError = err.message;
       console.error("NEEMO LLM fallback triggered:", err.message);
     }
   }
@@ -193,7 +224,8 @@ export default async function handler(req, res) {
       (lang === "ml"
         ? "നല്ല ശ്രമം! നമുക്ക് ചെറിയൊരു സൂചന എടുക്കാം—ചോദ്യത്തിലെ സംഖ്യകൾ ചെറിയ കഷണങ്ങളായി വിഭജിച്ച് നോക്കൂ."
         : "Great effort! Let's break the numbers into smaller pieces together and look at one step at a time."),
-    source: "deterministic",
+    source: llmError ? "deterministic-error-fallback" : "deterministic",
+    llmError,
     mood: mode === "mistake_hunt" ? "oops" : "thinking",
   });
 }

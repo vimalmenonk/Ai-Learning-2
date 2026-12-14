@@ -64,6 +64,17 @@ export function buildDeterministicChatReply({ userMessage, lang, mode, problem, 
   const msg = String(userMessage || "").toLowerCase();
   const hints = problem?.hints?.[lang] || problem?.hints?.en || [];
 
+  if (/\b(hi|hello|hey|hear me|who are you|how are you)\b/i.test(msg) || msg.includes("ഹലോ") || msg.includes("കേൾക്കാമോ")) {
+    return {
+      reply:
+        lang === "ml"
+          ? "അതെ, എനിക്ക് നന്നായി കേൾക്കാം! ഞാൻ നീമോ—നിങ്ങളുടെ കണക്ക് കൂട്ടുകാരൻ. നമുക്ക് ഇന്ന് ഏത് ചോദ്യം ചെയ്യാം?"
+          : "Yes, I hear you loud and clear! I'm NEEMO, your maths buddy. Ask me any question or let's solve a puzzle together!",
+      mood: "curious",
+      source: "deterministic",
+    };
+  }
+
   if (msg.includes("answer") || msg.includes("tell me") || msg.includes("ഉത്തരം")) {
     return {
       reply:
@@ -122,7 +133,7 @@ export async function askNeemoHybrid({ message, lang, grade, mode, problem, hist
 
   try {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 5000);
+    const timeout = setTimeout(() => controller.abort(), 15000);
 
     const res = await fetch("/api/neemo", {
       method: "POST",
@@ -154,7 +165,7 @@ export async function askNeemoHybrid({ message, lang, grade, mode, problem, hist
     return {
       reply: data.reply,
       mood: data.mood || deterministic.mood,
-      source: data.source || "hybrid",
+      source: data.llmError ? `${data.source} (${data.llmError.slice(0, 60)})` : data.source || "hybrid",
     };
   } catch {
     // Seamless offline / local static-server fallback
