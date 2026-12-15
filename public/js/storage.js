@@ -44,11 +44,14 @@ export function createStudentProfile({ nickname, grade, avatar }) {
     smallWins: 0,
     mistakesCaught: 0,
     solvedTogether: 0,
+    gamesWon: 0,
+    confidenceRatings: [],
     lessonsViewed: {},
     chapters: {
       "place-value": { mastery: 0, attempts: 0, correct: 0, mistakesFixed: 0, gapFlag: false, quizBest: 0 },
       multiplication: { mastery: 0, attempts: 0, correct: 0, mistakesFixed: 0, gapFlag: false, quizBest: 0 },
       fractions: { mastery: 0, attempts: 0, correct: 0, mistakesFixed: 0, gapFlag: false, quizBest: 0 },
+      "everyday-maths": { mastery: 0, attempts: 0, correct: 0, mistakesFixed: 0, gapFlag: false, quizBest: 0 },
     },
     recentEvents: [],
   };
@@ -73,6 +76,8 @@ export function recordLearningEvent(profile, { chapterId, type, success, detail 
       profile.mistakesCaught += 1;
     } else if (type === "solve") {
       profile.solvedTogether += 1;
+    } else if (type === "game") {
+      profile.gamesWon = (profile.gamesWon || 0) + 1;
     }
     chapter.gapFlag = false;
   } else {
@@ -99,4 +104,25 @@ export function recordLearningEvent(profile, { chapterId, type, success, detail 
   ].slice(0, 15);
 
   return profile;
+}
+
+export function emitPilotTelemetry(profile, { lang = "en", chapterId, eventType, success = null, confidence = null, detail = "" }) {
+  try {
+    fetch("/api/telemetry", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        sessionId: profile?.id || "anon",
+        grade: profile?.grade || 3,
+        lang,
+        chapterId,
+        eventType,
+        success,
+        confidence,
+        detail,
+      }),
+    }).catch(() => {});
+  } catch {
+    // Offline-safe
+  }
 }

@@ -545,3 +545,113 @@ export function renderManipulativeHtml(visual, lang, interactiveState = {}) {
 
   return "";
 }
+
+export function renderLearningGameHtml(game, lang, gameState = {}) {
+  if (!game) return "";
+
+  if (game.type === "blocks-target") {
+    const tens = gameState.tens ?? 0;
+    const ones = gameState.ones ?? 0;
+    const total = tens * 10 + ones;
+
+    const tenCols = Array.from({ length: tens }, () => {
+      const cells = Array.from({ length: 10 }, () => `<span class="pv-unit"></span>`).join("");
+      return `<div class="pv-ten-rod">${cells}</div>`;
+    }).join("");
+    const oneCubes = Array.from({ length: ones }, () => `<span class="pv-one-cube"></span>`).join("");
+
+    return `
+      <div class="manipulative-box">
+        <div class="manipulative-header">
+          <span>🎮 ${lang === "ml" ? "നമ്പർ ബിൽഡർ കളി" : "Number Builder Game"}</span>
+          <span class="manipulative-pill">${lang === "ml" ? "ഇപ്പോൾ" : "Built"}: <strong>${total}</strong></span>
+        </div>
+        <div class="pv-stage">
+          <div class="pv-group">
+            <div class="pv-label">${lang === "ml" ? "പത്തുകൾ" : "Tens"} (${tens})</div>
+            <div class="pv-rods">${tenCols || `<span class="muted">0</span>`}</div>
+          </div>
+          <div class="pv-group">
+            <div class="pv-label">${lang === "ml" ? "ഒറ്റകൾ" : "Ones"} (${ones})</div>
+            <div class="pv-ones">${oneCubes || `<span class="muted">0</span>`}</div>
+          </div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
+          <button type="button" class="btn btn-outline btn-sm" data-action="game-blocks" data-delta-ten="1">+10 (${lang === "ml" ? "പത്ത്" : "Ten"})</button>
+          <button type="button" class="btn btn-outline btn-sm" data-action="game-blocks" data-delta-ten="-1">-10</button>
+          <button type="button" class="btn btn-outline btn-sm" data-action="game-blocks" data-delta-one="1">+1 (${lang === "ml" ? "ഒറ്റ" : "One"})</button>
+          <button type="button" class="btn btn-outline btn-sm" data-action="game-blocks" data-delta-one="-1">-1</button>
+        </div>
+      </div>
+    `;
+  }
+
+  if (game.type === "array-target") {
+    const rows = gameState.rows ?? 1;
+    const cols = gameState.cols ?? 1;
+    const gridHtml = Array.from({ length: rows }, (_, r) => {
+      const items = Array.from({ length: cols }, () => `<span class="array-item">${game.emoji || "🥥"}</span>`).join("");
+      return `<div class="array-row"><span class="array-row-tag">${r + 1}</span>${items}</div>`;
+    }).join("");
+
+    return `
+      <div class="manipulative-box">
+        <div class="manipulative-header">
+          <span>🎮 ${lang === "ml" ? "ഗ്രൂപ്പ് ബിൽഡർ കളി" : "Equal Groups Builder"}</span>
+          <span class="manipulative-pill">${rows} × ${cols} = <strong>${rows * cols}</strong></span>
+        </div>
+        <div class="array-grid">${gridHtml}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+          <button type="button" class="btn btn-outline btn-sm" data-action="game-array" data-delta-row="1">+1 ${lang === "ml" ? "വരി" : "Row"}</button>
+          <button type="button" class="btn btn-outline btn-sm" data-action="game-array" data-delta-row="-1">-1 ${lang === "ml" ? "വരി" : "Row"}</button>
+          <button type="button" class="btn btn-outline btn-sm" data-action="game-array" data-delta-col="1">+1 ${lang === "ml" ? "എണ്ണം" : "Per Row"}</button>
+          <button type="button" class="btn btn-outline btn-sm" data-action="game-array" data-delta-col="-1">-1 ${lang === "ml" ? "എണ്ണം" : "Per Row"}</button>
+        </div>
+      </div>
+    `;
+  }
+
+  if (game.type === "fraction-target") {
+    const total = game.targetDen || 4;
+    const shaded = gameState.shaded ?? 0;
+    const slices = Array.from({ length: total }, (_, i) => {
+      return `<button type="button" class="frac-slice ${i < shaded ? "shaded" : ""}" data-action="game-frac-slice" data-index="${i}"></button>`;
+    }).join("");
+
+    return `
+      <div class="manipulative-box">
+        <div class="manipulative-header">
+          <span>🎮 ${lang === "ml" ? "ഭിന്നസംഖ്യാ കളി" : "Fraction Bar Game"}</span>
+          <span class="manipulative-pill"><strong>${shaded}/${total}</strong></span>
+        </div>
+        <div class="frac-bar" style="grid-template-columns: repeat(${total}, 1fr)">${slices}</div>
+      </div>
+    `;
+  }
+
+  if (game.type === "choice-challenge") {
+    const picked = gameState.picked ?? null;
+    const escapeAttr = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+    return `
+      <div class="manipulative-box">
+        <div class="manipulative-header">
+          <span>⚡ ${lang === "ml" ? "വേഗത ചലഞ്ച്" : "Quick Challenge"}</span>
+        </div>
+        <div>
+          ${(game.options || [])
+            .map((opt) => {
+              let cls = "";
+              if (picked !== null) {
+                if (opt === game.answer) cls = "correct";
+                else if (opt === picked) cls = "wrong";
+              }
+              return `<button type="button" class="quiz-option ${cls}" data-action="game-choice" data-option="${escapeAttr(opt)}" ${picked !== null ? "disabled" : ""}>${escapeAttr(opt)}</button>`;
+            })
+            .join("")}
+        </div>
+      </div>
+    `;
+  }
+
+  return "";
+}

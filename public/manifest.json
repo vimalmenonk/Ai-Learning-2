@@ -1,0 +1,17 @@
+{
+  "name": "Maths Manteraz — Learn with NEEMO",
+  "short_name": "NEEMO Maths",
+  "description": "AI-powered collaborative mathematics companion for Kerala SCERT Grades 1–5.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f2744",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

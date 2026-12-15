@@ -110,6 +110,64 @@ export const CHAPTERS = [
           },
         ],
       },
+      {
+        id: "pv-s3",
+        topic: "Adding Zero & Tens",
+        question: {
+          en: "For Onam pookalam, Meera picked 40 marigold flowers and Karthik picked 25 flowers. How many flowers in all?",
+          ml: "ഓണപ്പൂക്കളത്തിന് മീര 40 ചെണ്ടുമല്ലിയും കാർത്തിക് 25 പൂക്കളും ശേഖരിച്ചു. ആകെ എത്ര പൂക്കൾ ഉണ്ട്?",
+        },
+        visualPrompt: { type: "blocks", tens: 6, ones: 5, interactive: true },
+        answer: "65",
+        hints: {
+          en: [
+            "40 has 4 Tens and 0 Ones. Add 25 (2 Tens and 5 Ones).",
+            "0 + 5 = 5 ones, and 4 Tens + 2 Tens = 6 Tens.",
+          ],
+          ml: [
+            "40 എന്നാൽ 4 പത്തും 0 ഒറ്റയും. ഇതിനോട് 25 (2 പത്തും 5 ഒറ്റയും) കൂട്ടൂ.",
+            "0 + 5 = 5 ഒറ്റയും, 4 + 2 = 6 പത്തും.",
+          ],
+        },
+        misconceptions: [
+          {
+            match: "425",
+            feedback: {
+              en: "Careful! Don't glue 4 and 25 together—add 4 Tens + 2 Tens = 6 Tens!",
+              ml: "ശ്രദ്ധിക്കൂ! 4-ഉം 25-ഉം ചേർത്ത് 425 ആക്കരുത്—4 പത്തും 2 പത്തും കൂട്ടിയാൽ 6 പത്ത്!",
+            },
+          },
+        ],
+      },
+      {
+        id: "pv-s4",
+        topic: "Borrowing Across Zero",
+        question: {
+          en: "There were 40 mangoes in a basket and 14 were shared with neighbours. How many mangoes are left?",
+          ml: "ഒരു കുട്ടയിൽ 40 മാങ്ങകൾ ഉണ്ടായിരുന്നു. അതിൽ 14 എണ്ണം അയൽക്കാർക്ക് കൊടുത്തു. ബാക്കി എത്ര മാങ്ങകൾ ഉണ്ട്?",
+        },
+        visualPrompt: { type: "blocks", tens: 3, ones: 10, interactive: true },
+        answer: "26",
+        hints: {
+          en: [
+            "40 has 0 ones, so open 1 Ten bundle into 10 ones! Now you have 3 Tens and 10 Ones.",
+            "Subtract 14: 10 - 4 = 6 ones, and 3 - 1 = 2 tens.",
+          ],
+          ml: [
+            "40-ൽ 0 ഒറ്റയായതുകൊണ്ട് 1 പത്ത് തുറന്ന് 10 ഒറ്റയാക്കൂ! ഇപ്പോൾ 3 പത്തും 10 ഒറ്റയും ഉണ്ട്.",
+            "10 - 4 = 6 ഒറ്റ, 3 - 1 = 2 പത്ത്.",
+          ],
+        },
+        misconceptions: [
+          {
+            match: "34",
+            feedback: {
+              en: "Ooh, watch out for the zero trap! In 40 - 14, we can't keep 4 in the ones place (0 - 4 needs borrowing 1 ten).",
+              ml: "പൂജ്യത്തിന്റെ കെണിയിൽ വീഴരുത്! 0-ൽ നിന്ന് 4 കുറയ്ക്കാൻ 4-ൽ നിന്ന് 1 പത്ത് കടം വാങ്ങണം.",
+            },
+          },
+        ],
+      },
     ],
     mistakeHunts: [
       {
@@ -188,6 +246,38 @@ export const CHAPTERS = [
           ml: "ഓഹോ! തിരിച്ചിട്ട് കുറച്ചതാണ് എന്റെ തെറ്റ്! 11 - 9 = 2-ഉം, 5 - 2 = 3-ഉം ചേർന്ന് 32 ആണ് ശരി!",
         },
       },
+      {
+        id: "pv-m3",
+        topic: "Spot NEEMO's Zero Borrowing Error",
+        question: {
+          en: "NEEMO tried solving 50 - 17. Spot the step where NEEMO got tricked by zero!",
+          ml: "നീമോ 50 - 17 ചെയ്തുനോക്കി. പൂജ്യം കാരണം നീമോയ്ക്ക് എവിടെയാണ് തെറ്റ് പറ്റിയത്?",
+        },
+        steps: [
+          { id: 1, text: { en: "Step 1: Look at 50 - 17.", ml: "സ്റ്റെപ്പ് 1: 50 - 17 എഴുതി." }, isWrong: false },
+          { id: 2, text: { en: "Step 2: 0 take away 7 is just 7, and 5 - 1 = 4, so 47!", ml: "സ്റ്റെപ്പ് 2: 0-ൽ നിന്ന് 7 പോയാൽ 7, 5 - 1 = 4, അപ്പോൾ ഉത്തരം 47!" }, isWrong: true },
+        ],
+        whyOptions: [
+          {
+            id: "a",
+            text: {
+              en: "0 - 7 is not 7! Borrow 1 Ten from 5 so 0 becomes 10 (10 - 7 = 3), and 4 - 1 = 3 → 33.",
+              ml: "0 - 7 എന്നാൽ 7 അല്ല! 5-ൽ നിന്ന് 1 പത്ത് കടം വാങ്ങി 10 - 7 = 3 എന്നാക്കണം, 4 - 1 = 3 → 33.",
+            },
+            correct: true,
+          },
+          {
+            id: "b",
+            text: { en: "5 - 1 should be 5", ml: "5 - 1 എന്നത് 5 ആകണം" },
+            correct: false,
+          },
+        ],
+        fixedAnswer: "33",
+        neemoReaction: {
+          en: "Whoa, 47 is almost as big as 50! Zero means 'nothing there yet', so borrowing 1 Ten makes 10 - 7 = 3 → 33!",
+          ml: "അയ്യോ, 47 എന്നത് 50-നടുത്ത് തന്നെയാണല്ലോ! 1 പത്ത് കടം വാങ്ങിയാൽ 10 - 7 = 3, ഉത്തരം 33!",
+        },
+      },
     ],
     quiz: [
       {
@@ -207,6 +297,62 @@ export const CHAPTERS = [
         prompt: { en: "Which value equals 3 Tens + 15 Ones?", ml: "3 പത്തും 15 ഒറ്റയും ചേർന്നാൽ എത്ര?" },
         options: ["315", "35", "45", "18"],
         answer: "45",
+      },
+      {
+        id: "pv-q4",
+        prompt: { en: "What is 50 - 16?", ml: "50 - 16 എത്രയാണ്?" },
+        options: ["46", "34", "36", "44"],
+        answer: "34",
+      },
+      {
+        id: "pv-q5",
+        prompt: { en: "How many Tens are in 78?", ml: "78-ൽ എത്ര പത്തുകൾ ഉണ്ട്?" },
+        options: ["8", "7", "15", "70"],
+        answer: "7",
+      },
+    ],
+    prerequisite: {
+      skillId: "counting-tens",
+      title: { en: "Counting in Tens & Ones", ml: "പത്തുകളും ഒറ്റകളും എണ്ണൽ" },
+      explanation: {
+        en: "Let's warm up with tiny numbers! 10 ones always lock together into 1 Ten rod. So 14 is 1 Ten + 4 Ones, and 23 is 2 Tens + 3 Ones.",
+        ml: "ചെറിയ സംഖ്യകളിൽ നിന്ന് തുടങ്ങാം! 10 ഒറ്റകൾ ചേർന്നാൽ 1 പത്താകും. അപ്പോൾ 14 എന്നാൽ 1 പത്തും 4 ഒറ്റയും, 23 എന്നാൽ 2 പത്തും 3 ഒറ്റയും!",
+      },
+      visual: { type: "blocks", tens: 2, ones: 3, labelEn: "2 Tens + 3 Ones = 23", labelMl: "2 പത്ത് + 3 ഒറ്റ = 23" },
+      quickQuestion: {
+        prompt: { en: "Warm-up: What is 8 + 5? (Split 5 into 2 + 3 to make 10 first!)", ml: "ലളിത ചോദ്യം: 8 + 5 എത്ര? (ആദ്യം 8-ഉം 2-ഉം ചേർത്ത് 10 ആക്കൂ!)" },
+        options: ["12", "13", "14"],
+        answer: "13",
+      },
+    },
+    games: [
+      {
+        id: "pv-g1",
+        type: "blocks-target",
+        prompt: { en: "Build the number 34 using Tens rods & Ones cubes!", ml: "പത്തിന്റെ വടികളും ഒറ്റയുടെ കട്ടകളും ഉപയോഗിച്ച് 34 ഉണ്ടാക്കൂ!" },
+        targetTens: 3,
+        targetOnes: 4,
+      },
+      {
+        id: "pv-g2",
+        type: "blocks-target",
+        prompt: { en: "Build 26! How many Tens and how many Ones?", ml: "26 ഉണ്ടാക്കൂ! എത്ര പത്തും എത്ര ഒറ്റയും വേണം?" },
+        targetTens: 2,
+        targetOnes: 6,
+      },
+      {
+        id: "pv-g3",
+        type: "blocks-target",
+        prompt: { en: "Challenge Round: Build 57!", ml: "ചലഞ്ച്: 57 ഉണ്ടാക്കി കാണിക്കൂ!" },
+        targetTens: 5,
+        targetOnes: 7,
+      },
+      {
+        id: "pv-g4",
+        type: "blocks-target",
+        prompt: { en: "Speed Build: Make 40 using Tens only!", ml: "വേഗം പത്തുകൾ മാത്രം വച്ച് 40 ഉണ്ടാക്കൂ!" },
+        targetTens: 4,
+        targetOnes: 0,
       },
     ],
   },
@@ -306,6 +452,64 @@ export const CHAPTERS = [
           },
         ],
       },
+      {
+        id: "mul-s3",
+        topic: "Multiplying by Zero",
+        question: {
+          en: "There are 5 empty plates on the table, with 0 laddoos on each plate. How many laddoos are there in total?",
+          ml: "മേശപ്പുറത്ത് 5 ഒഴിഞ്ഞ പാത്രങ്ങൾ ഉണ്ട്, ഓരോന്നിലും 0 ലഡു. ആകെ എത്ര ലഡു ഉണ്ട്?",
+        },
+        visualPrompt: { type: "array", rows: 5, cols: 0, emoji: "🍽️", interactive: false },
+        answer: "0",
+        hints: {
+          en: [
+            "If every single plate is empty (0), adding 0 + 0 + 0 + 0 + 0 gives what?",
+            "Anything multiplied by 0 equals 0!",
+          ],
+          ml: [
+            "ഓരോ പാത്രത്തിലും ഒന്നുമില്ല (0) എങ്കിൽ ആകെ എത്രയുണ്ടാകും?",
+            "ഏത് സംഖ്യയെയും 0 കൊണ്ട് ഗുണിച്ചാൽ 0 തന്നെയാണ്!",
+          ],
+        },
+        misconceptions: [
+          {
+            match: "5",
+            feedback: {
+              en: "Careful! 5 is the number of plates, not laddoos! Each plate is empty (0), so 5 × 0 = 0.",
+              ml: "ശ്രദ്ധിക്കൂ! 5 എന്നത് പാത്രങ്ങളുടെ എണ്ണമാണ്. ഒരു പാത്രത്തിലും ലഡു ഇല്ല (0), അതുകൊണ്ട് 5 × 0 = 0.",
+            },
+          },
+        ],
+      },
+      {
+        id: "mul-s4",
+        topic: "Two-Step Equal Groups",
+        question: {
+          en: "Anu bought 3 packets of pens with 6 pens in each packet, and gave 4 pens to Manu. How many pens does Anu have left?",
+          ml: "അനു 6 പേനകൾ വീതമുള്ള 3 പാക്കറ്റ് വാങ്ങി, അതിൽ 4 എണ്ണം മനുവിന് കൊടുത്തു. അനുവിന്റെ കൈയിൽ ബാക്കി എത്ര പേനയുണ്ട്?",
+        },
+        visualPrompt: { type: "array", rows: 3, cols: 6, emoji: "🖊️", interactive: true },
+        answer: "14",
+        hints: {
+          en: [
+            "Step 1: Find total pens first: 3 × 6 = ?",
+            "3 × 6 = 18 pens. Now subtract the 4 pens given to Manu: 18 - 4 = ?",
+          ],
+          ml: [
+            "ആദ്യം ആകെ പേനകൾ കാണൂ: 3 × 6 = ?",
+            "3 × 6 = 18. ഇനി മനുവിന് കൊടുത്ത 4 കുറയ്ക്കൂ: 18 - 4 = ?",
+          ],
+        },
+        misconceptions: [
+          {
+            match: "18",
+            feedback: {
+              en: "Great first step—3 × 6 is indeed 18! Don't forget Step 2: Anu gave 4 pens to Manu.",
+              ml: "ആദ്യ ഭാഗം ശരിയാണ് (3 × 6 = 18)! പക്ഷെ മനുവിന് കൊടുത്ത 4 പേന കൂടി കുറയ്ക്കാൻ മറന്നുപോയോ?",
+            },
+          },
+        ],
+      },
     ],
     mistakeHunts: [
       {
@@ -372,6 +576,38 @@ export const CHAPTERS = [
           ml: "ഹഹ, ഓരോരുത്തർക്കും 20 കിട്ടിയാൽ 80 പെൻസിൽ വേണ്ടിവരുമായിരുന്നു! 24 ÷ 4 = 6 ആണ് ശരി!",
         },
       },
+      {
+        id: "mul-m3",
+        topic: "Spot NEEMO's Zero Rule Error",
+        question: {
+          en: "NEEMO tried solving 7 × 0. Find where NEEMO slipped!",
+          ml: "നീമോ 7 × 0 ചെയ്തുനോക്കി. എവിടെയാണ് തെറ്റ് പറ്റിയത്?",
+        },
+        steps: [
+          { id: 1, text: { en: "Step 1: We have 7 baskets, each holding 0 mangoes.", ml: "സ്റ്റെപ്പ് 1: 7 കുട്ടകളിൽ ഓരോന്നിലും 0 മാങ്ങയുണ്ട്." }, isWrong: false },
+          { id: 2, text: { en: "Step 2: 0 means nothing changes, so 7 × 0 = 7!", ml: "സ്റ്റെപ്പ് 2: 0 ആയതുകൊണ്ട് ഒന്നും മാറില്ല, ഉത്തരം 7!" }, isWrong: true },
+        ],
+        whyOptions: [
+          {
+            id: "a",
+            text: {
+              en: "Adding 0 leaves 7 unchanged (7 + 0 = 7), but 7 empty baskets hold 0 mangoes total (7 × 0 = 0)!",
+              ml: "7 + 0 കൂട്ടിയാലാണ് 7 കിട്ടുക; 7 ഒഴിഞ്ഞ കുട്ടകളിൽ ആകെ 0 മാങ്ങയേ ഉണ്ടാകൂ (7 × 0 = 0)!",
+            },
+            correct: true,
+          },
+          {
+            id: "b",
+            text: { en: "7 × 0 is 1", ml: "7 × 0 എന്നാൽ 1 ആണ്" },
+            correct: false,
+          },
+        ],
+        fixedAnswer: "0",
+        neemoReaction: {
+          en: "Aha! I mixed up '+ 0' and '× 0'! 7 empty baskets have 0 mangoes total!",
+          ml: "ഓഹോ! ഞാൻ '+ 0'-ഉം '× 0'-ഉം മാറിപ്പോയി! 7 ഒഴിഞ്ഞ കുട്ടകളിൽ 0 മാങ്ങയേ കാണൂ!",
+        },
+      },
     ],
     quiz: [
       {
@@ -391,6 +627,65 @@ export const CHAPTERS = [
         prompt: { en: "Which expression matches 7 + 7 + 7?", ml: "7 + 7 + 7 എന്നതിന് തുല്യമായത് ഏത്?" },
         options: ["7 + 3", "3 × 7", "7 × 7", "3 + 7"],
         answer: "3 × 7",
+      },
+      {
+        id: "mul-q4",
+        prompt: { en: "What is 9 × 0?", ml: "9 × 0 എത്രയാണ്?" },
+        options: ["9", "1", "0", "90"],
+        answer: "0",
+      },
+      {
+        id: "mul-q5",
+        prompt: { en: "3 boxes of 8 pencils each, minus 2 broken pencils equals:", ml: "8 പെൻസിൽ വീതമുള്ള 3 പെട്ടിയിൽ നിന്ന് 2 എണ്ണം പോയാൽ ബാക്കി എത്ര?" },
+        options: ["22", "24", "11", "9"],
+        answer: "22",
+      },
+    ],
+    prerequisite: {
+      skillId: "repeated-addition",
+      title: { en: "Skip Counting & Repeated Addition", ml: "കൂട്ടിച്ചേർത്തുള്ള എണ്ണൽ (Skip Counting)" },
+      explanation: {
+        en: "Before multiplying, think of jumping in equal steps! 2 + 2 + 2 means 3 jumps of 2, which lands on 6. Each jump has the exact same size!",
+        ml: "ഗുണനത്തിന് മുൻപ് തുല്യമായി ചാടി എണ്ണാൻ നോക്കൂ! 2 + 2 + 2 എന്നാൽ 2 വീതം 3 ചാട്ടങ്ങൾ = 6.",
+      },
+      visual: { type: "array", rows: 3, cols: 2, emoji: "🥥", labelEn: "3 jumps of 2 = 2 + 2 + 2 = 6", labelMl: "2 വീതം 3 കൂട്ടങ്ങൾ = 6" },
+      quickQuestion: {
+        prompt: { en: "Warm-up: What is 5 + 5 + 5?", ml: "ലളിത ചോദ്യം: 5 + 5 + 5 എത്രയാണ്?" },
+        options: ["10", "15", "20"],
+        answer: "15",
+      },
+    },
+    games: [
+      {
+        id: "mul-g1",
+        type: "array-target",
+        emoji: "🥥",
+        prompt: { en: "Build 3 rows with 4 coconuts in each row (3 × 4)!", ml: "ഓരോ വരിയിലും 4 തേങ്ങ വീതം 3 വരികൾ (3 × 4) ഉണ്ടാക്കൂ!" },
+        targetRows: 3,
+        targetCols: 4,
+      },
+      {
+        id: "mul-g2",
+        type: "array-target",
+        emoji: "🟠",
+        prompt: { en: "Pack 4 boxes with 3 laddoos each (4 × 3)!", ml: "ഓരോ പെട്ടിയിലും 3 ലഡു വീതം 4 പെട്ടികൾ (4 × 3) നിറയ്ക്കൂ!" },
+        targetRows: 4,
+        targetCols: 3,
+      },
+      {
+        id: "mul-g3",
+        type: "array-target",
+        emoji: "🍌",
+        prompt: { en: "Arrange 2 bunches of 7 bananas (2 × 7)!", ml: "7 പഴം വീതമുള്ള 2 കുലകൾ (2 × 7) ഉണ്ടാക്കൂ!" },
+        targetRows: 2,
+        targetCols: 7,
+      },
+      {
+        id: "mul-g4",
+        type: "choice-challenge",
+        prompt: { en: "Quick Challenge: Which gives MORE sweets—4 packs of 5, or 3 packs of 6?", ml: "ചലഞ്ച്: ഏതിലാണ് കൂടുതൽ മിഠായി—5 വീതമുള്ള 4 പാക്കറ്റോ, 6 വീതമുള്ള 3 പാക്കറ്റോ?" },
+        options: ["4 × 5 (20)", "3 × 6 (18)", "Both are equal"],
+        answer: "4 × 5 (20)",
       },
     ],
   },
@@ -497,6 +792,64 @@ export const CHAPTERS = [
           },
         ],
       },
+      {
+        id: "fr-s3",
+        topic: "Adding Same-Denominator Fractions",
+        question: {
+          en: "Raju ate 2/6 of a ribbon cake and Diya ate 3/6. How much of the cake did they eat together? (Write like 5/6)",
+          ml: "രാജു കേക്കിന്റെ 2/6 ഭാഗവും ദിയ 3/6 ഭാഗവും കഴിച്ചു. രണ്ടുപേരും കൂടി ആകെ എത്ര ഭാഗം കഴിച്ചു? (ഉദാ: 5/6)",
+        },
+        visualPrompt: { type: "fraction-builder", total: 6, target: 5 },
+        answer: "5/6",
+        hints: {
+          en: [
+            "Both pieces are sixths (bottom stays 6).",
+            "Add only the top numbers: 2 sixths + 3 sixths = ? sixths.",
+          ],
+          ml: [
+            "രണ്ടിനും താഴെ 6 തന്നെയാണ്.",
+            "മുകളിലുള്ളവ മാത്രം കൂട്ടൂ: 2 + 3 = ? / 6.",
+          ],
+        },
+        misconceptions: [
+          {
+            match: "5/12",
+            feedback: {
+              en: "Careful! Don't add the bottom numbers (6 + 6 = 12). The cake is still cut into 6 equal pieces, so keep 6 on the bottom!",
+              ml: "താഴെയുള്ള സംഖ്യകൾ (6 + 6) കൂട്ടരുത്! കേക്കിന്റെ കഷണങ്ങളുടെ വലിപ്പം മാറുന്നില്ല, അതുകൊണ്ട് താഴെ 6 തന്നെ!",
+            },
+          },
+        ],
+      },
+      {
+        id: "fr-s4",
+        topic: "Equivalent Half",
+        question: {
+          en: "A dosa is cut into 4 equal quarters. How many quarters equal HALF (1/2) of the dosa? (Type a number like 2)",
+          ml: "ഒരു ദോശ 4 തുല്യ കഷണങ്ങളാക്കി. അതിൽ എത്ര കഷണങ്ങൾ ചേർന്നാൽ പകുതി (1/2) ദോശയാകും?",
+        },
+        visualPrompt: { type: "fraction-compare", left: [1, 2], right: [2, 4], interactive: true },
+        answer: "2",
+        hints: {
+          en: [
+            "Look at the 1/2 bar and the quarters bar (out of 4). How many quarters line up with 1/2?",
+            "Half of 4 equal pieces is 2 pieces (2/4 = 1/2)!",
+          ],
+          ml: [
+            "മുകളിലെ 1/2 ബാറും 4 കഷണങ്ങളാക്കിയ ബാറും താരതമ്യം ചെയ്യൂ.",
+            "4 കഷണങ്ങളുടെ പകുതി എത്ര കഷണങ്ങളാണ്?",
+          ],
+        },
+        misconceptions: [
+          {
+            match: "1",
+            feedback: {
+              en: "1/4 is only one quarter—you need one more quarter to reach half (1/2)!",
+              ml: "1/4 എന്നാൽ കാൽ ഭാഗമേ ആകുന്നുള്ളൂ—പകുതിയാകാൻ ഒരു കാൽ കൂടി വേണം!",
+            },
+          },
+        ],
+      },
     ],
     mistakeHunts: [
       {
@@ -563,6 +916,38 @@ export const CHAPTERS = [
           ml: "ശരിയാണ്! 4 കഷണമാക്കിയതിൽ 1 + 2 കഷണങ്ങൾ കൂട്ടിയാൽ 3/4 ആകും—കഷണങ്ങൾ ചെറുതാകുന്നില്ലല്ലോ!",
         },
       },
+      {
+        id: "fr-m3",
+        topic: "Spot NEEMO's Equivalent Fraction Error",
+        question: {
+          en: "NEEMO compared 1/2 and 2/4 and got puzzled! Catch the faulty step.",
+          ml: "1/2-ഉം 2/4-ഉം താരതമ്യം ചെയ്തപ്പോൾ നീമോയ്ക്ക് തെറ്റിപ്പോയി! തെറ്റായ സ്റ്റെപ്പ് കണ്ടെത്തൂ.",
+        },
+        steps: [
+          { id: 1, text: { en: "Step 1: One bar has 1 shaded out of 2, the other has 2 shaded out of 4.", ml: "സ്റ്റെപ്പ് 1: ഒന്നിൽ 2-ൽ 1 ഭാഗവും, മറ്റൊന്നിൽ 4-ൽ 2 ഭാഗവും ഷേഡ് ചെയ്തു." }, isWrong: false },
+          { id: 2, text: { en: "Step 2: 2 is bigger than 1, so 2/4 MUST be bigger than 1/2!", ml: "സ്റ്റെപ്പ് 2: 1-നേക്കാൾ വലുത് 2 ആയതുകൊണ്ട് 2/4 ആണ് വലുത്!" }, isWrong: true },
+        ],
+        whyOptions: [
+          {
+            id: "a",
+            text: {
+              en: "2/4 and 1/2 cover the EXACT same half of the whole—they are equivalent fractions!",
+              ml: "2/4-ഉം 1/2-ഉം മുഴുവൻ സാധനത്തിന്റെ ഒരേ പകുതി ഭാഗമാണ് (തുല്യ ഭിന്നസംഖ്യകൾ)!",
+            },
+            correct: true,
+          },
+          {
+            id: "b",
+            text: { en: "1/2 is smaller than 1/4", ml: "1/2 എന്നത് 1/4-നേക്കാൾ ചെറുതാണ്" },
+            correct: false,
+          },
+        ],
+        fixedAnswer: "equal",
+        neemoReaction: {
+          en: "Whoa, cutting each half in two makes 2/4—the shaded amount didn't change at all! 1/2 = 2/4!",
+          ml: "ശരിയാണല്ലോ! പകുതിയെ വീണ്ടും മുറിച്ചപ്പോൾ 2/4 ആയി—അളവ് മാറിയിട്ടേയില്ല! 1/2 = 2/4!",
+        },
+      },
     ],
     quiz: [
       {
@@ -582,6 +967,320 @@ export const CHAPTERS = [
         prompt: { en: "What is 2/5 + 1/5?", ml: "2/5 + 1/5 എത്രയാണ്?" },
         options: ["3/10", "3/5", "2/10", "1/5"],
         answer: "3/5",
+      },
+      {
+        id: "fr-q4",
+        prompt: { en: "Which fraction is EQUAL to 1/2?", ml: "1/2-ന് തുല്യമായ ഭിന്നസംഖ്യ ഏത്?" },
+        options: ["1/4", "2/4", "3/4", "2/6"],
+        answer: "2/4",
+      },
+      {
+        id: "fr-q5",
+        prompt: { en: "Anu ate 1/6 of a cake and Manu ate 2/6. How much cake is LEFT?", ml: "അനു 1/6 കേക്കും മനു 2/6 കേക്കും കഴിച്ചാൽ ബാക്കി എത്ര ഭാഗം കേക്കുണ്ട്?" },
+        options: ["3/6", "3/12", "4/6", "2/6"],
+        answer: "3/6",
+      },
+    ],
+    prerequisite: {
+      skillId: "equal-parts",
+      title: { en: "Equal Sharing & Fair Halves", ml: "തുല്യ ഭാഗങ്ങൾ (പകുതിയും കാലും)" },
+      explanation: {
+        en: "Fractions ONLY work when all pieces are the EXACT SAME size! Cutting one appam down the middle gives 2 equal halves (1/2 each). Cutting it into 4 equal pieces gives quarters (1/4).",
+        ml: "എല്ലാ കഷണങ്ങളും തുല്യ വലിപ്പത്തിലാകുമ്പോഴാണ് ഭിന്നസംഖ്യയാകുന്നത്! ഒരു അപ്പം നടുവേ മുറിച്ചാൽ 2 തുല്യ പകുതികൾ (1/2) കിട്ടും.",
+      },
+      visual: { type: "fraction-compare", left: [1, 2], right: [1, 4], interactive: true, labelEn: "Half (1/2) vs Quarter (1/4)", labelMl: "പകുതി (1/2) vs കാൽ (1/4)" },
+      quickQuestion: {
+        prompt: { en: "Warm-up: If 2 friends share 1 dosa equally, what fraction does each friend get?", ml: "ലളിത ചോദ്യം: 2 കൂട്ടുകാർ 1 ദോശ തുല്യമായി പങ്കിട്ടാൽ ഒരാൾക്ക് എത്ര ഭാഗം കിട്ടും?" },
+        options: ["1/2", "1/3", "2/1"],
+        answer: "1/2",
+      },
+    },
+    games: [
+      {
+        id: "fr-g1",
+        type: "fraction-target",
+        prompt: { en: "Shade 3/4 of the halwa bar!", ml: "ഹൽവയുടെ 3/4 ഭാഗം ഷേഡ് ചെയ്യൂ!" },
+        targetNum: 3,
+        targetDen: 4,
+      },
+      {
+        id: "fr-g2",
+        type: "fraction-target",
+        prompt: { en: "Shade 2/6 of the bar!", ml: "ബാർ-ന്റെ 2/6 ഭാഗം ഷേഡ് ചെയ്യൂ!" },
+        targetNum: 2,
+        targetDen: 6,
+      },
+      {
+        id: "fr-g3",
+        type: "fraction-target",
+        prompt: { en: "Make HALF using an 8-piece bar (4/8)!", ml: "8 കഷണങ്ങളുള്ള ബാറിൽ പകുതി (4/8) ഷേഡ് ചെയ്യൂ!" },
+        targetNum: 4,
+        targetDen: 8,
+      },
+      {
+        id: "fr-g4",
+        type: "choice-challenge",
+        prompt: { en: "Quick Challenge: You're very hungry! Would you pick 1/3 or 1/5 of a halwa bar?", ml: "ചലഞ്ച്: നല്ല വിശപ്പുണ്ടെങ്കിൽ ഹൽവയുടെ 1/3 ആണോ 1/5 ആണോ വലുതായി കിട്ടുക?" },
+        options: ["1/3 (Bigger slice!)", "1/5 (Smaller slice)", "Same size"],
+        answer: "1/3 (Bigger slice!)",
+      },
+    ],
+  },
+  {
+    id: "everyday-maths",
+    gradeRange: { en: "Grades 1–5", ml: "ക്ലാസ് 1–5" },
+    icon: "🪙",
+    color: "#d97706",
+    title: {
+      en: "Everyday Money, Patterns & Puzzles",
+      ml: "ദൈനംദിന പണവും സംഖ്യാക്രമങ്ങളും",
+    },
+    summary: {
+      en: "Count Indian rupees, spot number patterns, and solve real-life Kerala shop & bus puzzles with NEEMO!",
+      ml: "രൂപയും നാണയങ്ങളും എണ്ണാനും, സംഖ്യാ പാറ്റേണുകൾ കണ്ടുപിടിക്കാനും, കടയിലെ കണക്കുകൾ ചെയ്യാനും പഠിക്കാം!",
+    },
+    lessons: [
+      {
+        id: "em-1",
+        title: { en: "Counting Notes & Coins at the Shop", ml: "കടയിൽ നോട്ടുകളും നാണയങ്ങളും എണ്ണാം" },
+        body: {
+          en: "At a Kerala bakery, if an unniyappam packet costs ₹25 and you pay with ₹10 notes and ₹5 coins: two ₹10 notes make ₹20, plus one ₹5 coin makes ₹25! Breaking amounts into 10s, 5s, and 1s makes mental maths super fast.",
+          ml: "ബേക്കറിയിൽ 25 രൂപയുടെ സാധനം വാങ്ങുമ്പോൾ രണ്ട് 10 രൂപ നോട്ടുകൾ (20) + ഒരു 5 രൂപ നാണയം (5) = 25 രൂപ! 10-ഉം 5-ഉം 1-ഉം ആയി എണ്ണിയാൽ ബാക്കി കണക്കാക്കാൻ എളുപ്പമാണ്.",
+        },
+        visual: { type: "blocks", tens: 2, ones: 5, labelEn: "₹20 (2 Tens) + ₹5 (5 Ones) = ₹25", labelMl: "20 രൂപ + 5 രൂപ = 25 രൂപ" },
+      },
+      {
+        id: "em-2",
+        title: { en: "Finding Number Patterns (Skip Rules)", ml: "സംഖ്യാ പാറ്റേണുകൾ കണ്ടുപിടിക്കാം" },
+        body: {
+          en: "Look at bus stop numbers or steps: 5, 10, 15, 20, __. Each jump adds +5! Always check the difference between two neighbours to crack the secret rule.",
+          ml: "5, 10, 15, 20, __ എന്ന ക്രമം നോക്കൂ. ഓരോ തവണയും +5 കൂടുകയാണ്! അടുത്തടുത്ത സംഖ്യകൾ തമ്മിലുള്ള വ്യത്യാസം നോക്കിയാൽ നിയമം പിടികിട്ടും.",
+        },
+        visual: { type: "array", rows: 4, cols: 5, emoji: "🪙", labelEn: "4 jumps of ₹5 = ₹5, ₹10, ₹15, ₹20", labelMl: "5 രൂപ വീതം 4 തവണ = 20 രൂപ" },
+      },
+    ],
+    solveProblems: [
+      {
+        id: "em-s1",
+        topic: "Making Change",
+        question: {
+          en: "Arjun bought a notebook for ₹32 and gave the shopkeeper a ₹50 note. How many rupees should Arjun get back?",
+          ml: "അർജുൻ 32 രൂപയ്ക്ക് ഒരു നോട്ട്ബുക്ക് വാങ്ങി കടക്കാരന് 50 രൂപ കൊടുത്തു. ബാക്കി എത്ര രൂപ തിരികെ കിട്ടും?",
+        },
+        visualPrompt: { type: "blocks", tens: 1, ones: 8, interactive: true },
+        answer: "18",
+        hints: {
+          en: [
+            "Count up from 32 to 50! First add 8 to reach 40.",
+            "From 40 to 50 is 10 more. So 8 + 10 = ?",
+          ],
+          ml: [
+            "32-ൽ നിന്ന് 50 വരെ എണ്ണി നോക്കൂ! ആദ്യം 8 കൂട്ടിയാൽ 40 ആകും.",
+            "40-ൽ നിന്ന് 50 ആകാൻ 10 കൂടി വേണം. അപ്പോൾ 8 + 10 = ?",
+          ],
+        },
+        misconceptions: [
+          {
+            match: "22",
+            feedback: {
+              en: "Careful! 50 - 32 is not 22 (watch the 0 - 2 borrow!). Count up from 32: 32 + 8 = 40, 40 + 10 = 50.",
+              ml: "50 - 32 എന്നാൽ 22 അല്ല! 32 + 22 കൂട്ടിയാൽ 54 ആകുമല്ലോ. 32-ൽ നിന്ന് 50 വരെ എണ്ണൂ: 8 + 10!",
+            },
+          },
+        ],
+      },
+      {
+        id: "em-s2",
+        topic: "Number Pattern",
+        question: {
+          en: "Find the missing number in NEEMO's pattern: 4, 8, 12, 16, ___",
+          ml: "നീമോയുടെ പാറ്റേണിലെ വിട്ടുപോയ സംഖ്യ കണ്ടെത്തൂ: 4, 8, 12, 16, ___",
+        },
+        visualPrompt: { type: "array", rows: 4, cols: 4, emoji: "⭐", interactive: false },
+        answer: "20",
+        hints: {
+          en: [
+            "How much do we add each step? 4 + ? = 8, 8 + ? = 12.",
+            "Each jump adds +4! So add 4 to 16.",
+          ],
+          ml: [
+            "ഓരോ തവണയും എത്ര വീതമാണ് കൂടുന്നത്? 4 + ? = 8.",
+            "ഓരോ ചാട്ടത്തിലും +4 കൂടുന്നു! 16-നോട് 4 കൂട്ടൂ.",
+          ],
+        },
+        misconceptions: [
+          {
+            match: "18",
+            feedback: {
+              en: "18 adds +2, but this pattern jumps by +4 each time (4, 8, 12, 16...)",
+              ml: "2 കൂട്ടിയാൽ 18 ആകും, പക്ഷെ ഇവിടെ +4 വീതമാണ് കൂടുന്നത്!",
+            },
+          },
+        ],
+      },
+      {
+        id: "em-s3",
+        topic: "Counting Coins & Notes",
+        question: {
+          en: "Lakshmi has two ₹10 notes, one ₹5 coin, and three ₹1 coins in her piggy bank. How much money does she have in total?",
+          ml: "ലക്ഷ്മിയുടെ കൈയിൽ രണ്ട് 10 രൂപ നോട്ടും, ഒരു 5 രൂപ നാണയവും, മൂന്ന് 1 രൂപ നാണയങ്ങളും ഉണ്ട്. ആകെ എത്ര രൂപയുണ്ട്?",
+        },
+        visualPrompt: { type: "blocks", tens: 2, ones: 8, interactive: true },
+        answer: "28",
+        hints: {
+          en: [
+            "Two ₹10 notes = ₹20.",
+            "Add the coins: ₹5 + ₹1 + ₹1 + ₹1 = ₹8. Now combine ₹20 + ₹8!",
+          ],
+          ml: [
+            "രണ്ട് 10 രൂപ നോട്ടുകൾ = 20 രൂപ.",
+            "നാണയങ്ങൾ കൂട്ടൂ: 5 + 1 + 1 + 1 = 8 രൂപ. ആകെ 20 + 8 = ?",
+          ],
+        },
+        misconceptions: [
+          {
+            match: "16",
+            feedback: {
+              en: "Looks like you counted one ₹10 note instead of TWO ₹10 notes! 10 + 10 = 20, then + 8!",
+              ml: "ഒരു 10 രൂപ മാത്രമാണോ കൂട്ടിയത്? രണ്ട് 10 രൂപ നോട്ടുകൾ (20) ഉണ്ട്!",
+            },
+          },
+        ],
+      },
+    ],
+    mistakeHunts: [
+      {
+        id: "em-m1",
+        topic: "Spot NEEMO's Change Error",
+        question: {
+          en: "NEEMO paid ₹20 for a ₹13 mango juice. Find where NEEMO miscalculated the change!",
+          ml: "13 രൂപയുടെ മാങ്ങാ ജ്യൂസിന് നീമോ 20 രൂപ കൊടുത്തു. ബാക്കി കണക്കാക്കിയതിൽ നീമോയ്ക്ക് എവിടെയാണ് തെറ്റിയത്?",
+        },
+        steps: [
+          { id: 1, text: { en: "Step 1: Paid ₹20, cost is ₹13.", ml: "സ്റ്റെപ്പ് 1: കൊടുത്തത് 20 രൂപ, വില 13 രൂപ." }, isWrong: false },
+          { id: 2, text: { en: "Step 2: 20 - 10 = 10, then ADD 3 → ₹13 change!", ml: "സ്റ്റെപ്പ് 2: 20 - 10 = 10, പിന്നെ 3 കൂട്ടിയാൽ 13 രൂപ ബാക്കി!" }, isWrong: true },
+        ],
+        whyOptions: [
+          {
+            id: "a",
+            text: {
+              en: "After subtracting ₹10, we must SUBTRACT the remaining ₹3 too: 10 - 3 = ₹7 change!",
+              ml: "10 കുറച്ചതിന് ശേഷം ബാക്കി 3 രൂപയും കുറയ്ക്കണം: 10 - 3 = 7 രൂപയാണ് ബാക്കി!",
+            },
+            correct: true,
+          },
+          {
+            id: "b",
+            text: { en: "20 - 10 is 5", ml: "20 - 10 എന്നാൽ 5 ആണ്" },
+            correct: false,
+          },
+        ],
+        fixedAnswer: "7",
+        neemoReaction: {
+          en: "Haha, if I paid ₹20 for ₹13 juice and got ₹13 back, the shopkeeper would lose money! ₹7 change is right!",
+          ml: "ഹഹ, 13 രൂപയുടെ ജ്യൂസിന് 13 രൂപ തന്നെ ബാക്കി കിട്ടില്ലല്ലോ! 7 രൂപയാണ് ശരിയായ ബാക്കി!",
+        },
+      },
+      {
+        id: "em-m2",
+        topic: "Spot NEEMO's Pattern Guess",
+        question: {
+          en: "NEEMO tried continuing 10, 20, 30, __. Spot the slip!",
+          ml: "10, 20, 30, __ എന്ന ക്രമം നീമോ പൂരിപ്പിച്ചു നോക്കി. തെറ്റ് എവിടെ?",
+        },
+        steps: [
+          { id: 1, text: { en: "Step 1: Numbers are 10, 20, 30.", ml: "സ്റ്റെപ്പ് 1: സംഖ്യകൾ 10, 20, 30." }, isWrong: false },
+          { id: 2, text: { en: "Step 2: Just add +1 to 30, so next is 31!", ml: "സ്റ്റെപ്പ് 2: 30-നോട് +1 കൂട്ടിയാൽ മതി, അടുത്തത് 31!" }, isWrong: true },
+        ],
+        whyOptions: [
+          {
+            id: "a",
+            text: {
+              en: "Each jump adds +10 (not +1), so after 30 comes 30 + 10 = 40!",
+              ml: "ഓരോ തവണയും +10 ആണ് കൂടുന്നത് (+1 അല്ല), അതുകൊണ്ട് 30 + 10 = 40!",
+            },
+            correct: true,
+          },
+          {
+            id: "b",
+            text: { en: "30 + 1 is 32", ml: "30 + 1 എന്നാൽ 32 ആണ്" },
+            correct: false,
+          },
+        ],
+        fixedAnswer: "40",
+        neemoReaction: {
+          en: "Whoops! The rule was +10 every jump, not +1! 10, 20, 30, 40!",
+          ml: "അയ്യോ! +10 വീതം കൂട്ടാനായിരുന്നു നിയമം! 10, 20, 30, 40!",
+        },
+      },
+    ],
+    quiz: [
+      {
+        id: "em-q1",
+        prompt: { en: "Three ₹10 notes + one ₹5 coin equals:", ml: "മൂന്ന് 10 രൂപ നോട്ടുകളും ഒരു 5 രൂപ നാണയവും ചേർന്നാൽ എത്ര?" },
+        options: ["₹15", "₹30", "₹35", "₹45"],
+        answer: "₹35",
+      },
+      {
+        id: "em-q2",
+        prompt: { en: "What comes next: 3, 6, 9, 12, ___?", ml: "അടുത്ത സംഖ്യ ഏത്: 3, 6, 9, 12, ___?" },
+        options: ["13", "14", "15", "16"],
+        answer: "15",
+      },
+      {
+        id: "em-q3",
+        prompt: { en: "You buy a ₹18 ice cream and pay ₹20. How much change do you get?", ml: "18 രൂപയുടെ ഐസ്ക്രീം വാങ്ങി 20 രൂപ കൊടുത്താൽ ബാക്കി എത്ര?" },
+        options: ["₹2", "₹3", "₹8", "₹12"],
+        answer: "₹2",
+      },
+      {
+        id: "em-q4",
+        prompt: { en: "Which clock hand is shorter and shows the hour?", ml: "ക്ലോക്കിൽ മണിക്കൂർ കാണിക്കുന്ന ചെറിയ സൂചി ഏതാണ്?" },
+        options: ["Hour hand", "Minute hand", "Second hand"],
+        answer: "Hour hand",
+      },
+      {
+        id: "em-q5",
+        prompt: { en: "If a bus leaves at 9:00 and takes 30 minutes, when does it arrive?", ml: "9:00-ന് പുറപ്പെടുന്ന ബസ് 30 മിനിറ്റ് കൊണ്ട് എത്തുമെങ്കിൽ സമയം എത്ര?" },
+        options: ["9:15", "9:30", "10:00", "9:45"],
+        answer: "9:30",
+      },
+    ],
+    prerequisite: {
+      skillId: "skip-by-5-10",
+      title: { en: "Skip Counting by 5s & 10s", ml: "5-ഉം 10-ഉം വീതം എണ്ണൽ" },
+      explanation: {
+        en: "Counting coins and patterns becomes super easy when you practice jumping by 5s (5, 10, 15, 20) and 10s (10, 20, 30, 40)!",
+        ml: "5, 10, 15, 20 എന്നും 10, 20, 30, 40 എന്നും ചാടി എണ്ണാൻ പഠിച്ചാൽ പണം എണ്ണുന്നത് വളരെ എളുപ്പമാകും!",
+      },
+      visual: { type: "array", rows: 2, cols: 5, emoji: "🪙", labelEn: "2 rows of 5 coins = 10", labelMl: "5 നാണയം വീതം 2 വരി = 10" },
+      quickQuestion: {
+        prompt: { en: "Warm-up: What is 10 + 10 + 5?", ml: "ലളിത ചോദ്യം: 10 + 10 + 5 എത്രയാണ്?" },
+        options: ["20", "25", "30"],
+        answer: "25",
+      },
+    },
+    games: [
+      {
+        id: "em-g1",
+        type: "blocks-target",
+        prompt: { en: "Make ₹45 using ₹10 notes (Tens) and ₹1 coins (Ones)!", ml: "10 രൂപ നോട്ടുകളും 1 രൂപ നാണയങ്ങളും വച്ച് 45 രൂപ ഉണ്ടാക്കൂ!" },
+        targetTens: 4,
+        targetOnes: 5,
+      },
+      {
+        id: "em-g2",
+        type: "choice-challenge",
+        prompt: { en: "Quick Challenge: Which is MORE money—two ₹10 notes or five ₹5 coins?", ml: "ചലഞ്ച്: ഏതിലാണ് കൂടുതൽ പണം—രണ്ട് 10 രൂപ നോട്ടോ, അഞ്ച് 5 രൂപ നാണയമോ?" },
+        options: ["Five ₹5 coins (₹25)", "Two ₹10 notes (₹20)", "Both equal"],
+        answer: "Five ₹5 coins (₹25)",
+      },
+      {
+        id: "em-g3",
+        type: "choice-challenge",
+        prompt: { en: "Pattern Boss: 100, 90, 80, ___ — what comes next?", ml: "പാറ്റേൺ ചലഞ്ച്: 100, 90, 80, ___ — അടുത്തത് ഏത്?" },
+        options: ["70", "75", "85"],
+        answer: "70",
       },
     ],
   },
