@@ -1,11 +1,21 @@
 import { CHAPTERS, getChapterById } from "./curriculum.js";
 import { t } from "./i18n.js";
 import { askNeemoHybrid, evaluateSolveAttempt } from "./mathEngine.js";
-import { createStudentProfile, emitPilotTelemetry, loadStore, recordLearningEvent, saveStore } from "./storage.js";
+import {
+  BUDDY_ACCESSORIES,
+  createDemoProfile,
+  createStudentProfile,
+  emitPilotTelemetry,
+  getUnlockedAccessories,
+  loadStore,
+  recordLearningEvent,
+  saveStore,
+} from "./storage.js";
 import {
   renderInteractiveNeemoStage,
   renderLearningGameHtml,
   renderManipulativeHtml,
+  renderMiniChatVisualHtml,
   renderNeemoSvg,
   renderNeemoVisualSlot,
   renderVoiceSelectOptions,
@@ -78,6 +88,8 @@ const state = {
   mistakeCompleted: false,
   solveFeedback: null,
   hintIndex: 0,
+  consecutiveSolveMisses: 0,
+  lastAttempt: null,
   neemoMood: "curious",
   isSpeaking: false,
   isListening: false,
@@ -121,6 +133,8 @@ function resetActivityVisualState() {
   state.confidencePicked = null;
   state.solveFeedback = null;
   state.hintIndex = 0;
+  state.consecutiveSolveMisses = 0;
+  state.lastAttempt = null;
   state.mistakeStepPicked = null;
   state.mistakeWhyPicked = null;
   state.mistakeCompleted = false;
@@ -131,13 +145,20 @@ function seedChatWelcome() {
   const lang = getLang();
   const profile = getActiveProfile();
   const name = profile ? profile.nickname : "";
+  const prevChapter = profile?.lastChapterId ? getChapterById(profile.lastChapterId) : null;
+  const isReturning = Boolean(prevChapter && (profile.smallWins > 0 || profile.mistakesCaught > 0));
+  const text = isReturning
+    ? lang === "ml"
+      ? `തിരികെ വന്നതിൽ സന്തോഷം ${name}! കഴിഞ്ഞ തവണ നമ്മൾ "${prevChapter.title.ml}" പഠിച്ചപ്പോൾ നീ ${profile.mistakesCaught || 0} തെറ്റുകൾ കണ്ടുപിടിച്ചു! ഇന്നും നമുക്ക് ഒരുമിച്ച് മുന്നോട്ട് പോകാം.`
+      : `Welcome back, ${name}! Last time we practiced "${prevChapter.title.en}" and you spotted ${profile.mistakesCaught || 0} sneaky mistakes! Ready for our next step together?`
+    : lang === "ml"
+      ? `ഹലോ ${name}! ഞാൻ നീമോ—നിന്റെ കണക്ക് കൂട്ടുകാരൻ! എന്തെങ്കിലും പേടിയോ സംശയമോ തോന്നിയാൽ എന്നോട് തുറന്നു പറയൂ, നമുക്ക് പതുക്കെ ഒരുമിച്ച് നോക്കാം.`
+      : `Hey ${name}! I'm NEEMO, your learning buddy! Tell me if anything feels tricky, scary, or confusing—we'll take it one small step together!`;
+
   state.chatMessages = [
     {
       role: "neemo",
-      text:
-        lang === "ml"
-          ? `ഹലോ ${name}! ഞാൻ നീമോ—നിന്റെ കണക്ക് കൂട്ടുകാരൻ! എന്തെങ്കിലും പേടിയോ സംശയമോ തോന്നിയാൽ എന്നോട് തുറന്നു പറയൂ, നമുക്ക് പതുക്കെ ഒരുമിച്ച് നോക്കാം.`
-          : `Hey ${name}! I'm NEEMO, your learning buddy! Tell me if anything feels tricky, scary, or confusing—we'll take it one small step together!`,
+      text,
     },
   ];
 }
@@ -217,6 +238,7 @@ function renderLoginView() {
             </div>
           </div>
           <button type="submit" class="btn btn-primary" style="width:100%;">🚀 ${t(lang, "startLearning")}</button>
+          <button type="button" class="btn btn-outline" data-action="load-demo" style="width:100%;margin-top:10px;">✨ ${t(lang, "tryDemoBtn")}</button>
         </form>
 
         ${
@@ -332,7 +354,10 @@ function renderWorkspaceView() {
     const lesson = chapter.lessons[state.lessonIndex % chapter.lessons.length];
     activityHtml = `
       <div>
-        <span class="badge-tag">${chapter.icon} ${chapter.title[lang]}</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="badge-tag">${chapter.icon} ${chapter.title[lang]}</span>
+          <button type="button" class="read-aloud-btn" data-action="speak-text" data-speak-source="lesson">🔊 ${t(lang, "readAloud")}</button>
+        </div>
         <h2 style="margin:4px 0 10px;color:var(--navy);">${lesson.title[lang]}</h2>
         <p style="line-height:1.6;color:var(--text);font-size:1rem;">${lesson.body[lang]}</p>
         ${renderManipulativeHtml(lesson.visual, lang, state.manipulativeState)}
@@ -349,7 +374,10 @@ function renderWorkspaceView() {
     const prob = chapter.solveProblems[state.solveIndex % chapter.solveProblems.length];
     activityHtml = `
       <div>
-        <span class="badge-tag">🤝 ${t(lang, "modeSolve")} (${state.solveIndex + 1}/${chapter.solveProblems.length})</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="badge-tag">🤝 ${t(lang, "modeSolve")} (${state.solveIndex + 1}/${chapter.solveProblems.length})</span>
+          <button type="button" class="read-aloud-btn" data-action="speak-text" data-speak-source="solve">🔊 ${t(lang, "readAloud")}</button>
+        </div>
         <h3 style="margin:6px 0 10px;color:var(--navy);line-height:1.45;">${prob.question[lang]}</h3>
         ${renderManipulativeHtml(prob.visualPrompt, lang, state.manipulativeState)}
         <form id="solveForm" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;">
@@ -379,7 +407,10 @@ function renderWorkspaceView() {
 
     activityHtml = `
       <div>
-        <span class="badge-tag" style="background:var(--amber-soft);color:#92400e;">🕵️ ${t(lang, "modeMistake")} (${state.mistakeIndex + 1}/${chapter.mistakeHunts.length})</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="badge-tag" style="background:var(--amber-soft);color:#92400e;">🕵️ ${t(lang, "modeMistake")} (${state.mistakeIndex + 1}/${chapter.mistakeHunts.length})</span>
+          <button type="button" class="read-aloud-btn" data-action="speak-text" data-speak-source="mistake">🔊 ${t(lang, "readAloud")}</button>
+        </div>
         <h3 style="margin:6px 0 8px;color:var(--navy);">${hunt.question[lang]}</h3>
         <p class="muted" style="font-size:0.9rem;margin:0 0 10px;">${t(lang, "mistakePrompt")}</p>
 
@@ -590,6 +621,7 @@ function renderWorkspaceView() {
       <aside class="card neemo-panel">
         ${renderInteractiveNeemoStage({
           avatar: getActiveProfile()?.avatar || "🌟",
+          accessory: getActiveProfile()?.equippedAccessory || "none",
           mood: state.neemoMood,
           isSpeaking: state.isSpeaking,
           isListening: state.isListening,
@@ -609,7 +641,15 @@ function renderWorkspaceView() {
         </div>
         <div class="chat-feed" id="chatFeed">
           ${state.chatMessages
-            .map((m) => `<div class="chat-msg ${m.role === "neemo" ? "neemo" : "student"}">${escapeHtml(m.text)}</div>`)
+            .map((m, idx) =>
+              m.role === "neemo"
+                ? `<div class="chat-msg neemo">
+                    <div>${escapeHtml(m.text)}</div>
+                    ${m.visualHintType ? renderMiniChatVisualHtml(m.visualHintType, lang) : ""}
+                    <button type="button" class="read-aloud-btn" data-action="speak-text" data-speak-source="chat" data-msg-index="${idx}">🔊 ${t(lang, "readAloud")}</button>
+                  </div>`
+                : `<div class="chat-msg student">${escapeHtml(m.text)}</div>`,
+            )
             .join("")}
         </div>
         <div class="quick-prompts">
@@ -667,6 +707,50 @@ function renderGrowthView(profile) {
           `;
         }).join("")}
       </div>
+
+      ${(() => {
+        const equipped = profile.equippedAccessory || "none";
+        const accessories = Array.isArray(BUDDY_ACCESSORIES)
+          ? BUDDY_ACCESSORIES
+          : Object.entries(BUDDY_ACCESSORIES || {}).map(([id, v]) => ({ id, ...v }));
+        const unlockedRaw = getUnlockedAccessories(profile) || [];
+        const unlockedSet = new Set(unlockedRaw.map((u) => (typeof u === "string" ? u : u?.id)));
+        return `
+          <div style="margin-top:22px;padding-top:18px;border-top:1px solid var(--border);">
+            <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px;">
+              ${renderNeemoSvg("celebrating", 72, profile.avatar, equipped)}
+              <div>
+                <h3 style="margin:0 0 4px;color:var(--navy);">🎒 ${t(lang, "wardrobeTitle")}</h3>
+                <p class="muted" style="margin:0;font-size:0.9rem;">${t(lang, "wardrobeSubtitle")}</p>
+              </div>
+            </div>
+            <div class="wardrobe-grid">
+              ${accessories
+                .map((acc) => {
+                  const unlocked = unlockedSet.has(acc.id);
+                  const active = equipped === acc.id;
+                  const label = acc.label?.[lang] || acc.label?.en || acc.name?.[lang] || acc.name?.en || acc.id;
+                  const reqText = acc.requirement?.[lang] || acc.requirement?.en || acc.unlockHint?.[lang] || acc.unlockHint?.en || "";
+                  return `
+                    <button
+                      type="button"
+                      class="accessory-card ${active ? "active" : ""} ${unlocked ? "" : "locked"}"
+                      ${unlocked ? `data-action="equip-accessory" data-accessory-id="${acc.id}"` : "disabled"}
+                    >
+                      <div style="font-size:1.5rem;">${acc.icon || "🎁"}</div>
+                      <div style="font-weight:700;font-size:0.86rem;color:var(--navy);">${label}</div>
+                      ${reqText ? `<div style="font-size:0.75rem;color:var(--muted);">${reqText}</div>` : ""}
+                      <div style="font-size:0.72rem;font-weight:700;color:${active ? "var(--primary)" : unlocked ? "var(--green)" : "var(--muted)"};">
+                        ${active ? (lang === "ml" ? "അണിഞ്ഞിരിക്കുന്നു ✓" : "Equipped ✓") : unlocked ? (lang === "ml" ? "അണിയാൻ തൊടൂ" : "Tap to wear") : lang === "ml" ? "പൂട്ടിയിരിക്കുന്നു 🔒" : "Locked 🔒"}
+                      </div>
+                    </button>
+                  `;
+                })
+                .join("")}
+            </div>
+          </div>
+        `;
+      })()}
     </div>
   `;
 }
@@ -782,6 +866,21 @@ function render() {
   }
 }
 
+function updateNeemoMouthAmplitude(level = 0) {
+  const slot = document.getElementById("neemoVisualSlot");
+  if (!slot) return;
+  const mouth = slot.querySelector('[data-mouth-sync="true"]');
+  if (!mouth) return;
+  if (!state.isSpeaking || level <= 0.02) {
+    mouth.style.transform = "";
+    return;
+  }
+  const scaleY = 1 + Math.min(1.3, level * 1.4);
+  mouth.style.transformBox = "fill-box";
+  mouth.style.transformOrigin = "center";
+  mouth.style.transform = `scaleY(${scaleY.toFixed(2)})`;
+}
+
 function updateNeemoVisualOnly() {
   const slot = document.getElementById("neemoVisualSlot");
   const stage = document.getElementById("neemoStage");
@@ -789,6 +888,7 @@ function updateNeemoVisualOnly() {
 
   slot.innerHTML = renderNeemoVisualSlot({
     avatar: getActiveProfile()?.avatar || "🌟",
+    accessory: getActiveProfile()?.equippedAccessory || "none",
     mood: state.neemoMood,
     isSpeaking: state.isSpeaking,
     isListening: state.isListening,
@@ -797,6 +897,7 @@ function updateNeemoVisualOnly() {
 
   stage.classList.toggle("is-speaking", state.isSpeaking);
   stage.classList.toggle("is-listening", state.isListening);
+  stage.classList.toggle("is-celebrating", state.neemoMood === "celebrating");
   stage.classList.remove("react-antenna", "react-head", "react-belly");
   if (state.reactionType) {
     stage.classList.add(`react-${state.reactionType}`);
@@ -812,8 +913,12 @@ function speakIfEnabled(text) {
       state.isSpeaking = true;
       updateNeemoVisualOnly();
     },
+    onAmplitude: (level) => {
+      updateNeemoMouthAmplitude(level);
+    },
     onEnd: () => {
       state.isSpeaking = false;
+      updateNeemoMouthAmplitude(0);
       updateNeemoVisualOnly();
     },
     onTtsError: (errMsg) => {
@@ -846,13 +951,19 @@ async function sendChatToNeemo(userText) {
     student: profile,
     chapterId: chapter.id,
     chapterTitle: chapter.title?.[lang] || chapter.title?.en || "",
+    lastAttempt: state.lastAttempt,
+    chapterStats: profile?.chapters?.[chapter.id] || null,
   });
 
   state.hintIndex += 1;
   state.chatBusy = false;
   state.neemoMood = res.mood || "curious";
   state.aiEngineMode = res.source || state.aiEngineMode;
-  state.chatMessages.push({ role: "neemo", text: res.reply });
+  state.chatMessages.push({
+    role: "neemo",
+    text: res.reply,
+    visualHintType: res.visualHintType || null,
+  });
   render();
   speakIfEnabled(res.reply);
 }
@@ -894,6 +1005,14 @@ document.addEventListener("click", (e) => {
     const gradeEl = document.getElementById("gradeSelect");
     if (nameEl) nameEl.value = typedName;
     if (gradeEl) gradeEl.value = chosenGrade;
+  } else if (action === "load-demo") {
+    const demoProfile = createDemoProfile();
+    state.store.profiles[demoProfile.id] = demoProfile;
+    state.store.activeProfileId = demoProfile.id;
+    saveStore(state.store);
+    state.view = "chapters";
+    seedChatWelcome();
+    render();
   } else if (action === "select-profile") {
     state.store.activeProfileId = target.dataset.profileId;
     saveStore(state.store);
@@ -912,7 +1031,58 @@ document.addEventListener("click", (e) => {
     state.lessonIndex = 0;
     resetActivityVisualState();
     seedChatWelcome();
+    if (profile) {
+      profile.lastChapterId = state.activeChapterId;
+      profile.lastVisitedAt = new Date().toISOString();
+      saveStore(state.store);
+    }
     render();
+  } else if (action === "speak-text") {
+    const lang = getLang();
+    const src = target.dataset.speakSource;
+    let textToSpeak = "";
+    if (src === "lesson") {
+      const lesson = chapter.lessons[state.lessonIndex % chapter.lessons.length];
+      textToSpeak = `${lesson.title[lang]}. ${lesson.body[lang]}`;
+    } else if (src === "solve") {
+      const prob = chapter.solveProblems[state.solveIndex % chapter.solveProblems.length];
+      textToSpeak = prob.question[lang];
+    } else if (src === "mistake") {
+      const hunt = chapter.mistakeHunts[state.mistakeIndex % chapter.mistakeHunts.length];
+      textToSpeak = hunt.question[lang];
+    } else if (src === "chat") {
+      const idx = Number(target.dataset.msgIndex);
+      textToSpeak = state.chatMessages[idx]?.text || "";
+    }
+    if (textToSpeak) {
+      speakNeemoText(textToSpeak, lang, {
+        preset: state.voicePreset,
+        voiceURI: state.selectedVoiceURI,
+        onStart: () => {
+          state.isSpeaking = true;
+          updateNeemoVisualOnly();
+        },
+        onAmplitude: (level) => {
+          updateNeemoMouthAmplitude(level);
+        },
+        onEnd: () => {
+          state.isSpeaking = false;
+          updateNeemoMouthAmplitude(0);
+          updateNeemoVisualOnly();
+        },
+      });
+    }
+  } else if (action === "equip-accessory") {
+    if (!profile) return;
+    const accId = target.dataset.accessoryId;
+    const unlockedRaw = getUnlockedAccessories(profile) || [];
+    const unlockedSet = new Set(unlockedRaw.map((u) => (typeof u === "string" ? u : u?.id)));
+    if (unlockedSet.has(accId)) {
+      profile.equippedAccessory = profile.equippedAccessory === accId ? "none" : accId;
+      saveStore(state.store);
+      if (state.voiceEnabled) playNeemoSfx("boop");
+      render();
+    }
   } else if (action === "switch-mode") {
     state.mode = target.dataset.mode;
     if (state.mode === "quiz") {
@@ -966,6 +1136,7 @@ document.addEventListener("click", (e) => {
     const lang = getLang();
     state.gameState.picked = picked;
     const ok = picked === game.answer;
+    state.lastAttempt = { mode: "games", input: picked, ok, misconceptionHit: !ok, detail: game.id };
     state.neemoMood = ok ? "celebrating" : "thinking";
     if (state.voiceEnabled) playNeemoSfx(ok ? "win" : "nudge");
     state.gameFeedback = {
@@ -996,6 +1167,13 @@ document.addEventListener("click", (e) => {
       ok = (state.gameState.shaded ?? 0) === game.targetNum;
     }
     state.neemoMood = ok ? "celebrating" : "thinking";
+    state.lastAttempt = {
+      mode: "games",
+      input: JSON.stringify(state.gameState),
+      ok,
+      misconceptionHit: !ok,
+      detail: game.id,
+    };
     if (state.voiceEnabled) playNeemoSfx(ok ? "win" : "nudge");
     state.gameFeedback = {
       ok,
@@ -1172,6 +1350,13 @@ document.addEventListener("click", (e) => {
     const optId = target.dataset.whyId;
     state.mistakeWhyPicked = optId;
     const chosen = hunt.whyOptions.find((o) => o.id === optId);
+    state.lastAttempt = {
+      mode: "mistake_hunt",
+      input: optId,
+      ok: Boolean(chosen?.correct),
+      misconceptionHit: !chosen?.correct,
+      detail: hunt.id,
+    };
     if (chosen?.correct && !state.mistakeCompleted) {
       state.mistakeCompleted = true;
       state.neemoMood = "celebrating";
@@ -1229,6 +1414,8 @@ document.addEventListener("click", (e) => {
     profile.mistakesCaught = 0;
     profile.solvedTogether = 0;
     profile.gamesWon = 0;
+    profile.equippedAccessory = "none";
+    profile.lastChapterId = null;
     profile.confidenceRatings = [];
     profile.recentEvents = [];
     Object.keys(profile.chapters).forEach((k) => {
@@ -1266,6 +1453,14 @@ document.addEventListener("submit", (e) => {
     state.neemoMood = result.mood;
 
     if (!result.empty) {
+      const lang = getLang();
+      state.lastAttempt = {
+        mode: "solve",
+        input: inputEl.value.trim(),
+        ok: result.ok,
+        misconceptionHit: Boolean(result.misconceptionHit),
+        detail: prob.id,
+      };
       if (state.voiceEnabled) playNeemoSfx(result.ok ? "win" : "nudge");
       const profile = getActiveProfile();
       recordLearningEvent(profile, {
@@ -1275,7 +1470,29 @@ document.addEventListener("submit", (e) => {
         detail: prob.topic,
       });
       saveStore(state.store);
-      emitPilotTelemetry(profile, { lang: getLang(), chapterId: chapter.id, eventType: "solve", success: result.ok, detail: prob.id });
+      emitPilotTelemetry(profile, { lang, chapterId: chapter.id, eventType: "solve", success: result.ok, detail: prob.id });
+
+      if (result.ok) {
+        state.consecutiveSolveMisses = 0;
+      } else {
+        state.consecutiveSolveMisses += 1;
+        if (state.consecutiveSolveMisses >= 2 && state.consecutiveSolveMisses % 2 === 0) {
+          const hintVisual =
+            chapter.id === "fractions" || chapter.id === "multiplication" || chapter.id === "place_value"
+              ? chapter.id === "place_value"
+                ? "place-value"
+                : chapter.id
+              : null;
+          state.chatMessages.push({
+            role: "neemo",
+            text:
+              lang === "ml"
+                ? `${profile?.nickname || "കൂട്ടുകാരാ"}, "${prob.topic}" ചോദ്യത്തിൽ രണ്ട് തവണ ചെറിയൊരു കുഴപ്പം പറ്റി—സാരമില്ല! താഴെയുള്ള 'സൂചന' ബട്ടണിൽ തൊടൂ അല്ലെങ്കിൽ നീ ചെയ്ത വഴി (${inputEl.value.trim()}) എന്നോട് പറയൂ.`
+                : `Hey ${profile?.nickname || "friend"}, I noticed two tricky tries on "${prob.topic}"—no worries! Tap a hint chip below or tell me in your own words how you got "${inputEl.value.trim()}".`,
+            visualHintType: hintVisual,
+          });
+        }
+      }
     }
     render();
     speakIfEnabled(result.message);

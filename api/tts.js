@@ -4,6 +4,8 @@
  * kid-friendly spoken audio in both Malayalam and English.
  */
 
+import { checkRateLimit } from "./_rateLimit.js";
+
 const ALLOWED_VOICES = new Set(["Puck", "Leda", "Aoede", "Kore", "Zephyr"]);
 
 function buildWavFromPcm(pcmBuffer, sampleRate = 24000, channels = 1, bitsPerSample = 16) {
@@ -32,6 +34,11 @@ export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  const rl = checkRateLimit(req, { keyPrefix: "tts", limit: 35, windowMs: 60_000 });
+  if (!rl.allowed) {
+    return res.status(429).json({ error: "Rate limit exceeded; using browser voice fallback." });
   }
 
   const apiKey = process.env.GEMINI_API_KEY;

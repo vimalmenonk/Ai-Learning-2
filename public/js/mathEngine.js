@@ -68,14 +68,18 @@ export function buildDeterministicChatReply({
   hintIndex = 0,
   student = null,
   chapterId = "fractions",
+  lastAttempt = null,
 }) {
   const msg = String(userMessage || "").toLowerCase();
   const hints = problem?.hints?.[lang] || problem?.hints?.en || [];
   const name = student?.nickname ? (lang === "ml" ? `${student.nickname}` : student.nickname) : lang === "ml" ? "കൂട്ടുകാരാ" : "buddy";
 
-  // 1. Maths anxiety, fear of mistakes, or low marks
+  const visualHintType =
+    chapterId === "fractions" ? "fractions" : chapterId === "place-value" ? "place-value" : "multiplication";
+
+  // 1. Maths anxiety, fear of mistakes, or low marks (English, Malayalam & Manglish)
   if (
-    /\b(scared|afraid|fear|nervous|worried|fail|marks|dumb|stupid|bad at|can't|cannot|cry|sad)\b/i.test(msg) ||
+    /\b(scared|afraid|fear|nervous|worried|fail|marks|dumb|stupid|bad at|can't|cannot|cry|sad|pedi|pediya|ariyilla|thottu)\b/i.test(msg) ||
     msg.includes("പേടി") ||
     msg.includes("കഴിയില്ല") ||
     msg.includes("മാർക്ക്")
@@ -90,9 +94,9 @@ export function buildDeterministicChatReply({
     };
   }
 
-  // 2. School / teacher / classmate pressure
+  // 2. School / teacher / classmate pressure (English, Malayalam & Manglish)
   if (
-    /\b(teacher|school|class|classmate|friends|laugh|scold|fast|home|alone)\b/i.test(msg) ||
+    /\b(teacher|school|class|classmate|friends|laugh|scold|fast|home|alone|kuttikal|veettil)\b/i.test(msg) ||
     msg.includes("ടീച്ചർ") ||
     msg.includes("സ്കൂൾ") ||
     msg.includes("ക്ലാസ്")
@@ -107,25 +111,32 @@ export function buildDeterministicChatReply({
     };
   }
 
-  // 3. Feeling stuck, confused, bored, or tired
+  // 3. Feeling stuck, confused, bored, or tired (including Manglish: manasilayilla, kashtam, maduthu)
   if (
-    /\b(hard|difficult|confus|stuck|bored|tired|hate|ugh)\b/i.test(msg) ||
+    /\b(hard|difficult|confus|stuck|bored|tired|hate|ugh|manasilayilla|manasilaayilla|kashtam|maduthu|kuzhappam)\b/i.test(msg) ||
     msg.includes("മടുത്തു") ||
     msg.includes("ബുദ്ധിമുട്ട്") ||
     msg.includes("മനസ്സിലാ")
   ) {
+    const attemptNote =
+      lastAttempt && !lastAttempt.ok && lastAttempt.input
+        ? lang === "ml"
+          ? ` നീ നേരത്തെ '${lastAttempt.input}' എന്ന് ശ്രമിച്ചത് ഞാൻ കണ്ടു—`
+          : ` I saw you tried '${lastAttempt.input}'—`
+        : " ";
     return {
       reply:
         lang === "ml"
-          ? `അയ്യോ, തല പുകയുന്നുണ്ടല്ലേ ${name}? കുഴപ്പമില്ല! വേണമെങ്കിൽ നമുക്ക് '4. കണക്ക് കളികൾ' കളിക്കാം, അല്ലെങ്കിൽ ഇതേ ആശയം ഞാൻ ഒരു ലളിതമായ ഉദാഹരണത്തിലൂടെ കാണിച്ചുതരട്ടെ?`
-          : `Sounds like your brain is working super hard, ${name}! Whenever something feels tangled, we can either switch to a quick Learning Game or shrink it down to a super easy example. Which sounds better to you?`,
+          ? `അയ്യോ, തല പുകയുന്നുണ്ടല്ലേ ${name}?${attemptNote}കുഴപ്പമില്ല! ഈ ചെറിയ ചിത്രം നോക്കി ഒറ്റ സ്റ്റെപ്പ് ഒരുമിച്ച് നോക്കാം, അല്ലെങ്കിൽ '4. കണക്ക് കളികൾ' കളിക്കാം!`
+          : `Sounds like your brain is working super hard, ${name}!${attemptNote}No stress—check this mini visual below or we can jump to a quick Learning Game. Which sounds better?`,
       mood: "thinking",
+      visualHintType,
       source: "deterministic",
     };
   }
 
-  // 4. "Why do we learn this?" / Real-life Kerala connection
-  if (/\b(why|use|real life|point|need)\b/i.test(msg) || msg.includes("എന്തിന്") || msg.includes("ഉപയോഗം")) {
+  // 4. "Why do we learn this?" / Real-life Kerala connection (including Manglish: enthina, enthinu)
+  if (/\b(why|use|real life|point|need|enthina|enthinu|upayogam)\b/i.test(msg) || msg.includes("എന്തിന്") || msg.includes("ഉപയോഗം")) {
     const realLife = {
       "place-value": {
         en: "Good question! Place value helps whenever you count ₹10 notes and ₹1 coins at a shop so you never get the wrong change! What do you usually buy with ₹50?",
@@ -139,18 +150,23 @@ export function buildDeterministicChatReply({
         en: "Love that question! Fractions show up every time you share an appam, halwa bar, or dosa fairly with friends so nobody gets a smaller piece! How would you split 1 halwa bar among 3 friends?",
         ml: "സൂപ്പർ ചോദ്യം! ഒരു അപ്പമോ ഹൽവയോ കൂട്ടുകാർക്ക് തുല്യമായി പങ്കുവയ്ക്കുമ്പോഴാണ് ഭിന്നസംഖ്യ ഉപയോഗിക്കുന്നത്! 1 ഹൽവ 3 പേർക്ക് എങ്ങനെ പങ്കുവയ്ക്കും?",
       },
+      "everyday-maths": {
+        en: "Awesome question! Counting rupees and spotting patterns helps every time you buy snacks at a Kerala bakery or check bus timings! Want to try a shop change puzzle?",
+        ml: "സൂപ്പർ ചോദ്യം! ബേക്കറിയിൽ സാധനം വാങ്ങി ബാക്കി എണ്ണുമ്പോഴും ബസ് സമയം നോക്കുമ്പോഴും ഇതൊക്കെ ദിവസവും ഉപയോഗിക്കാം!",
+      },
     };
     const pick = realLife[chapterId] || realLife.fractions;
     return {
       reply: pick[lang] || pick.en,
       mood: "curious",
+      visualHintType,
       source: "deterministic",
     };
   }
 
-  // 5. Friendly greetings, thanks, casual buddy chat
+  // 5. Friendly greetings, thanks, casual buddy chat (including Manglish: kelkkamo, namaskaram, koottukara)
   if (
-    /\b(hi|hello|hey|hear me|who are you|how are you|thanks|thank you|friend|buddy|break|good)\b/i.test(msg) ||
+    /\b(hi|hello|hey|hear me|who are you|how are you|thanks|thank you|friend|buddy|break|good|namaskaram|kelkkamo|koottukara|adipoli)\b/i.test(msg) ||
     msg.includes("ഹലോ") ||
     msg.includes("കേൾക്കാമോ") ||
     msg.includes("നന്ദി")
@@ -200,15 +216,23 @@ export function buildDeterministicChatReply({
     };
   }
 
-  if (msg.includes("hint") || msg.includes("clue") || msg.includes("help") || msg.includes("സൂചന")) {
+  if (msg.includes("hint") || msg.includes("clue") || msg.includes("help") || msg.includes("sahay") || msg.includes("tharamo") || msg.includes("സൂചന")) {
     const chosenHint = hints[Math.min(hintIndex, Math.max(0, hints.length - 1))];
+    const prefix =
+      lastAttempt && !lastAttempt.ok && lastAttempt.input
+        ? lang === "ml"
+          ? `നീ '${lastAttempt.input}' എന്ന് നോക്കിയല്ലേ—`
+          : `You tried '${lastAttempt.input}'—`
+        : "";
     return {
       reply:
-        chosenHint ||
-        (lang === "ml"
-          ? "ചിത്രത്തിലേക്ക് നോക്കി ഓരോ പടിപടിയായി എണ്ണി നോക്കൂ—ഏത് ഭാഗമാണ് സംശയം?"
-          : "Look closely at the visual blocks or bars—which part should we count first?"),
+        prefix +
+        (chosenHint ||
+          (lang === "ml"
+            ? "ചിത്രത്തിലേക്ക് നോക്കി ഓരോ പടിപടിയായി എണ്ണി നോക്കൂ—ഏത് ഭാഗമാണ് സംശയം?"
+            : "Look closely at the visual blocks or bars—which part should we count first?")),
       mood: "curious",
+      visualHintType,
       source: "deterministic",
     };
   }
@@ -235,6 +259,8 @@ export async function askNeemoHybrid({
   student,
   chapterId,
   chapterTitle,
+  lastAttempt,
+  chapterStats,
 }) {
   const deterministic = buildDeterministicChatReply({
     userMessage: message,
@@ -244,6 +270,7 @@ export async function askNeemoHybrid({
     hintIndex,
     student,
     chapterId,
+    lastAttempt,
   });
 
   try {
@@ -267,6 +294,8 @@ export async function askNeemoHybrid({
               mistakesCaught: student.mistakesCaught,
             }
           : null,
+        lastAttempt,
+        chapterStats,
         chapterTitle,
         fallbackHint: deterministic.reply,
         problem: problem
@@ -288,6 +317,7 @@ export async function askNeemoHybrid({
     return {
       reply: data.reply,
       mood: data.mood || deterministic.mood,
+      visualHintType: deterministic.visualHintType,
       source: data.llmError ? `${data.source} (${data.llmError.slice(0, 60)})` : data.source || "hybrid",
     };
   } catch {

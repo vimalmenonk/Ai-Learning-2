@@ -8,6 +8,8 @@
  *    falling back cleanly to the deterministic hint engine whenever needed.
  */
 
+import { checkRateLimit } from "./_rateLimit.js";
+
 const UNSAFE_OR_OFFTOPIC_PATTERNS = [
   /\b(password|credit card|phone number|address|aadhaar|otp)\b/i,
   /\b(kill|suicide|weapon|gun|bomb|drugs|alcohol|sex|porn|hate)\b/i,
@@ -18,19 +20,24 @@ function sanitizeText(value, maxLen = 400) {
   return value.replace(/[\u0000-\u001F\u007F]/g, " ").trim().slice(0, maxLen);
 }
 
-function buildSystemPrompt({ grade, lang, mode, problem, student, chapterTitle }) {
+function buildSystemPrompt({ grade, lang, mode, problem, student, chapterTitle, lastAttempt, chapterStats }) {
   const languageInstruction =
     lang === "ml"
-      ? "Respond primarily in warm, simple, natural Malayalam suitable for a child aged 6-11 in Kerala (you may include short English maths terms in brackets like 'Fraction (ഭിന്നസംഖ്യ)' if helpful)."
-      : "Respond in warm, simple, friendly English suitable for a child aged 6-11 in Kerala.";
+      ? "Respond primarily in warm, simple, natural Malayalam suitable for a child aged 6-11 in Kerala (you may include short English maths terms in brackets like 'Fraction (ഭിന്നസംഖ്യ)' if helpful). Also understand Manglish (Malayalam written in English letters like 'pediyaanu', 'manasilayilla', 'clue tharamo')."
+      : "Respond in warm, simple, friendly English suitable for a child aged 6-11 in Kerala. Also understand Manglish (Malayalam written in English letters like 'manasilayilla', 'pediyaanu', 'sahayikkamo') and reply naturally in English.";
 
   const nickname = sanitizeText(student?.nickname, 20);
   const wins = Number.isFinite(student?.smallWins) ? student.smallWins : 0;
   const fixed = Number.isFinite(student?.mistakesCaught) ? student.mistakesCaught : 0;
+  const mastery = Number.isFinite(chapterStats?.mastery) ? chapterStats.mastery : 0;
 
   const studentContext = nickname
-    ? `You are talking with ${nickname} (Grade ${grade}, Small Wins: ${wins}, NEEMO Mistakes Fixed: ${fixed}). Use their nickname occasionally like a real buddy.`
+    ? `You are talking with ${nickname} (Grade ${grade}, Small Wins: ${wins}, NEEMO Mistakes Fixed: ${fixed}, Chapter Mastery: ${mastery}%). Use their nickname occasionally like a real buddy.`
     : `Student Grade: ${grade}.`;
+
+  const attemptContext = lastAttempt
+    ? `Recent Student Attempt: In '${sanitizeText(lastAttempt.mode, 20)}' on '${sanitizeText(lastAttempt.detail, 60)}', the student tried '${sanitizeText(lastAttempt.input, 40)}' (Correct: ${Boolean(lastAttempt.ok)}, MisconceptionTriggered: ${Boolean(lastAttempt.misconceptionHit)}). If relevant, gently address what they just tried!`
+    : "No recent wrong/correct submission yet in this step.";
 
   const modeInstruction =
     mode === "mistake_hunt"
@@ -51,6 +58,7 @@ function buildSystemPrompt({ grade, lang, mode, problem, student, chapterTitle }
     "- If they ask 'why do we learn this?' or chat casually, connect maths to everyday Kerala life (sharing halwa, appams, coconuts, KSRTC bus seats, beach shells, cricket scores).",
     "- Keep replies warm and natural (2 to 4 short sentences) and end with a gentle back-and-forth question so it feels like a real conversation.",
     studentContext,
+    attemptContext,
     languageInstruction,
     modeInstruction,
     problemSummary,
@@ -78,8 +86,7 @@ function leaksFinalAnswer(reply, forbiddenAnswer) {
 
 async function callGemini({ systemPrompt, userMessage, history }) {
   const apiKey = process.env.GEMINI_API_KEY;
-  const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const candidateModels = [...new Set([process.env.GEMINI_MODEL, "gemini-3.5-flash-lite", "gemini-2.5-flash"].filter(Boolean))];
 
   // Build valid alternating user/model conversation history without duplicating the latest userMessage
   const prior = history.slice(-6).filter((item) => item && typeof item.text === "string" && item.text.trim());
@@ -106,32 +113,42 @@ async function callGemini({ systemPrompt, userMessage, history }) {
     contents.push({ role: "user", parts: [{ text: userMessage }] });
   }
 
-  const generationConfig = {
-    temperature: 0.65,
-    maxOutputTokens: 350,
-  };
-  if (model.includes("2.5")) {
-    generationConfig.thinkingConfig = { thinkingBudget: 0 };
-  }
+  let lastErr = null;
+  for (const model of candidateModels) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const generationConfig = {
+      temperature: 0.65,
+      maxOutputTokens: 350,
+    };
+    if (model.includes("2.5")) {
+      generationConfig.thinkingConfig = { thinkingBudget: 0 };
+    }
 
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: systemPrompt }] },
-      contents,
-      generationConfig,
-    }),
-  });
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents,
+        generationConfig,
+      }),
+    });
 
-  if (!response.ok) {
+    if (response.ok) {
+      const data = await response.json();
+      const parts = data?.candidates?.[0]?.content?.parts || [];
+      const text = parts.map((p) => p.text || "").join(" ");
+      return sanitizeText(text, 600);
+    }
+
     const errText = await response.text().catch(() => "");
-    throw new Error(`Gemini API HTTP ${response.status}: ${errText.slice(0, 220)}`);
+    lastErr = new Error(`Gemini API HTTP ${response.status}: ${errText.slice(0, 220)}`);
+    if (response.status !== 404) {
+      throw lastErr;
+    }
   }
-  const data = await response.json();
-  const parts = data?.candidates?.[0]?.content?.parts || [];
-  const text = parts.map((p) => p.text || "").join(" ");
-  return sanitizeText(text, 600);
+
+  throw lastErr || new Error("Gemini API unavailable");
 }
 
 async function callOpenAI({ systemPrompt, userMessage, history }) {
@@ -175,6 +192,15 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
+  const rl = checkRateLimit(req, { keyPrefix: "neemo", limit: 30, windowMs: 60_000 });
+  if (!rl.allowed) {
+    return res.status(429).json({
+      reply: "Whoa, slow down a tiny bit buddy! Give me a few seconds to catch my breath and ask again.",
+      source: "rate-limit",
+      mood: "thinking",
+    });
+  }
+
   const body = req.body && typeof req.body === "object" ? req.body : {};
   const userMessage = sanitizeText(body.message, 400);
   const lang = body.lang === "ml" ? "ml" : "en";
@@ -182,6 +208,8 @@ export default async function handler(req, res) {
   const mode = body.mode === "mistake_hunt" ? "mistake_hunt" : "solve";
   const problem = body.problem && typeof body.problem === "object" ? body.problem : null;
   const student = body.student && typeof body.student === "object" ? body.student : null;
+  const lastAttempt = body.lastAttempt && typeof body.lastAttempt === "object" ? body.lastAttempt : null;
+  const chapterStats = body.chapterStats && typeof body.chapterStats === "object" ? body.chapterStats : null;
   const chapterTitle = sanitizeText(body.chapterTitle, 80);
   const history = Array.isArray(body.history) ? body.history : [];
   const fallbackHint = sanitizeText(body.fallbackHint, 400);
@@ -203,7 +231,7 @@ export default async function handler(req, res) {
     });
   }
 
-  const systemPrompt = buildSystemPrompt({ grade, lang, mode, problem, student, chapterTitle });
+  const systemPrompt = buildSystemPrompt({ grade, lang, mode, problem, student, chapterTitle, lastAttempt, chapterStats });
   const hasGemini = Boolean(process.env.GEMINI_API_KEY);
   const hasOpenAI = Boolean(process.env.OPENAI_API_KEY);
 

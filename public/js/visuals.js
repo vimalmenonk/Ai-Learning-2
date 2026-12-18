@@ -41,10 +41,50 @@ function getMoodFeatures(mood, cx = 70, eyeY = 50, mouthY = 64, isSpeaking = fal
   }
 
   if (isSpeaking) {
-    mouth = `<ellipse cx="${cx}" cy="${mouthY + 2}" rx="7.5" ry="5.5" fill="${mouthColor}" class="neemo-mouth-talking" style="transform-origin:${cx}px ${mouthY + 2}px"/>`;
+    mouth = `<ellipse cx="${cx}" cy="${mouthY + 2}" rx="7.5" ry="5.5" fill="${mouthColor}" class="neemo-mouth-talking" data-mouth-sync="true" style="transform-origin:${cx}px ${mouthY + 2}px"/>`;
   }
 
   return { eyes, mouth, cheek };
+}
+
+function renderAccessoryOverlay(accessory = "none") {
+  if (accessory === "cap") {
+    return `
+      <g class="neemo-accessory">
+        <polygon points="70,8 42,21 70,31 98,21" fill="#1e3a8a" stroke="#0f172a" stroke-width="2"/>
+        <rect x="54" y="24" width="32" height="7" rx="3" fill="#2563eb"/>
+        <line x1="94" y1="21" x2="98" y2="33" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="98" cy="34" r="2.8" fill="#f59e0b"/>
+      </g>
+    `;
+  }
+  if (accessory === "glasses") {
+    return `
+      <g class="neemo-accessory">
+        <rect x="46" y="42" width="20" height="14" rx="4" fill="rgba(15,23,42,0.55)" stroke="#fbbf24" stroke-width="2.4"/>
+        <rect x="74" y="42" width="20" height="14" rx="4" fill="rgba(15,23,42,0.55)" stroke="#fbbf24" stroke-width="2.4"/>
+        <line x1="66" y1="48" x2="74" y2="48" stroke="#fbbf24" stroke-width="2.4"/>
+      </g>
+    `;
+  }
+  if (accessory === "crown") {
+    return `
+      <g class="neemo-accessory">
+        <polygon points="48,26 53,10 63,20 70,7 77,20 87,10 92,26" fill="#fbbf24" stroke="#b45309" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="70" cy="18" r="2.5" fill="#ef4444"/>
+      </g>
+    `;
+  }
+  if (accessory === "medal") {
+    return `
+      <g class="neemo-accessory">
+        <path d="M58 80 L66 93 L74 93 L82 80" fill="none" stroke="#ef4444" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="70" cy="99" r="8" fill="#fbbf24" stroke="#b45309" stroke-width="2"/>
+        <text x="70" y="102.5" text-anchor="middle" font-size="9" font-weight="800" fill="#78350f">★</text>
+      </g>
+    `;
+  }
+  return "";
 }
 
 function wrapHitZone(interactive, zone, innerHtml, extraClass = "") {
@@ -57,6 +97,7 @@ export function renderCharacterSvg({
   mood = "curious",
   isSpeaking = false,
   isListening = false,
+  accessory = "none",
   size = 148,
   interactive = false,
 }) {
@@ -237,7 +278,7 @@ export function renderCharacterSvg({
       "neemo-antenna-group"
     );
     const beakHtml = isSpeaking
-      ? `<polygon points="62,56 78,56 70,69" fill="#f59e0b" stroke="#92400e" stroke-width="2" class="neemo-mouth-talking" style="transform-origin:70px 60px"/>`
+      ? `<polygon points="62,56 78,56 70,69" fill="#f59e0b" stroke="#92400e" stroke-width="2" class="neemo-mouth-talking" data-mouth-sync="true" style="transform-origin:70px 60px"/>`
       : `<polygon points="63,56 77,56 70,66" fill="#f59e0b" stroke="#92400e" stroke-width="2"/>`;
     const headZone = wrapHitZone(
       interactive,
@@ -310,15 +351,23 @@ export function renderCharacterSvg({
     <svg width="${size}" height="${Math.round(size * 0.94)}" viewBox="0 0 140 132" class="neemo-buddy-svg neemo-${mood}" role="img" aria-label="NEEMO Buddy">
       <ellipse cx="70" cy="124" rx="32" ry="6" fill="rgba(15, 39, 68, 0.14)" class="neemo-shadow"/>
       ${bodySvg}
+      ${renderAccessoryOverlay(accessory)}
     </svg>
   `;
 }
 
-export function renderNeemoSvg(mood = "curious", size = 86, avatar = "🌟") {
-  return renderCharacterSvg({ avatar, mood, size, interactive: false });
+export function renderNeemoSvg(mood = "curious", size = 86, avatar = "🌟", accessory = "none") {
+  return renderCharacterSvg({ avatar, mood, accessory, size, interactive: false });
 }
 
-export function renderNeemoVisualSlot({ avatar = "🌟", mood = "curious", isSpeaking = false, isListening = false, lang = "en" }) {
+export function renderNeemoVisualSlot({
+  avatar = "🌟",
+  mood = "curious",
+  isSpeaking = false,
+  isListening = false,
+  accessory = "none",
+  lang = "en",
+}) {
   const statusText = isListening
     ? lang === "ml"
       ? "🎙️ കേൾക്കുന്നു..."
@@ -336,7 +385,7 @@ export function renderNeemoVisualSlot({ avatar = "🌟", mood = "curious", isSpe
       <span class="neemo-status-pill">${statusText}</span>
     </div>
     <div class="neemo-avatar-wrap">
-      ${renderCharacterSvg({ avatar, mood, isSpeaking, isListening, size: 148, interactive: true })}
+      ${renderCharacterSvg({ avatar, mood, isSpeaking, isListening, accessory, size: 148, interactive: true })}
       ${
         isSpeaking
           ? `<div class="sound-bars" aria-hidden="true"><span></span><span></span><span></span><span></span></div>`
@@ -385,6 +434,7 @@ export function renderInteractiveNeemoStage({
   mood = "curious",
   isSpeaking = false,
   isListening = false,
+  accessory = "none",
   reactionType = "",
   lang = "en",
   voiceEnabled = true,
@@ -397,6 +447,7 @@ export function renderInteractiveNeemoStage({
     "neemo-stage",
     isSpeaking ? "is-speaking" : "",
     isListening ? "is-listening" : "",
+    mood === "celebrating" ? "is-celebrating" : "",
     reactionType ? `react-${reactionType}` : "",
   ]
     .filter(Boolean)
@@ -412,7 +463,7 @@ export function renderInteractiveNeemoStage({
       </div>
 
       <div id="neemoVisualSlot" class="neemo-visual-slot">
-        ${renderNeemoVisualSlot({ avatar, mood, isSpeaking, isListening, lang })}
+        ${renderNeemoVisualSlot({ avatar, mood, isSpeaking, isListening, accessory, lang })}
       </div>
 
       <div class="neemo-stage-controls">
@@ -428,6 +479,35 @@ export function renderInteractiveNeemoStage({
       <select id="browserVoiceSelect" class="voice-preset-select" style="width:100%;max-width:290px;" aria-label="Choose Voice">
         ${renderVoiceSelectOptions({ lang, availableVoices, selectedVoiceURI })}
       </select>
+    </div>
+  `;
+}
+
+export function renderMiniChatVisualHtml(visualHintType, lang = "en") {
+  if (!visualHintType) return "";
+  if (visualHintType === "fractions") {
+    return `
+      <div class="chat-mini-visual">
+        <div class="mini-label">${lang === "ml" ? "കഷണങ്ങളുടെ വലിപ്പം:" : "Compare piece sizes:"}</div>
+        <div class="mini-bar-row"><span>1/3</span><div class="mini-bar"><i style="width:33.3%;background:#7c3aed;"></i><i></i><i></i></div></div>
+        <div class="mini-bar-row"><span>1/4</span><div class="mini-bar"><i style="width:25%;background:#2563eb;"></i><i></i><i></i><i></i></div></div>
+      </div>
+    `;
+  }
+  if (visualHintType === "place-value") {
+    return `
+      <div class="chat-mini-visual">
+        <div class="mini-label">${lang === "ml" ? "10 ഒറ്റ = 1 പത്ത്" : "10 Ones → 1 Ten bundle"}</div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:0.78rem;font-weight:800;color:#1e3a8a;">
+          <span>🟨×10</span><span>→</span><span>🟦 (10)</span>
+        </div>
+      </div>
+    `;
+  }
+  return `
+    <div class="chat-mini-visual">
+      <div class="mini-label">${lang === "ml" ? "തുല്യ കൂട്ടങ്ങൾ:" : "Equal groups visual:"}</div>
+      <div style="font-size:0.82rem;">🥥🥥🥥 | 🥥🥥🥥 = 2 × 3</div>
     </div>
   `;
 }

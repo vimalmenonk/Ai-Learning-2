@@ -74,7 +74,9 @@ export const GEMINI_AI_VOICES = [
 
 let activeAudio = null;
 let activeAudioUrl = null;
+let activeLipSyncRaf = null;
 let activeSpeechToken = 0;
+const TTS_BLOB_CACHE = new Map();
 
 export function isSpeechOutputSupported() {
   return typeof window !== "undefined" && ("speechSynthesis" in window || typeof Audio !== "undefined");
@@ -87,6 +89,10 @@ export function isSpeechInputSupported() {
 
 export function stopSpeaking() {
   activeSpeechToken += 1;
+  if (activeLipSyncRaf) {
+    cancelAnimationFrame(activeLipSyncRaf);
+    activeLipSyncRaf = null;
+  }
   if (typeof window !== "undefined" && "speechSynthesis" in window) {
     window.speechSynthesis.cancel();
   }
@@ -161,34 +167,69 @@ function pickBestVoice(lang, preferredVoiceURI = "") {
   return sorted[0] || voices[0];
 }
 
-async function speakViaGeminiTts(cleanText, lang, voiceName, token, { onStart, onEnd, onTtsError } = {}) {
+async function speakViaGeminiTts(cleanText, lang, voiceName, token, { onStart, onEnd, onAmplitude, onTtsError } = {}) {
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 14000);
-    const res = await fetch("/api/tts", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal: controller.signal,
-      body: JSON.stringify({ text: cleanText, lang, voiceName }),
-    });
-    clearTimeout(timer);
+    const cacheKey = `${lang}:${voiceName}:${cleanText}`;
+    let blob = TTS_BLOB_CACHE.get(cacheKey);
 
-    if (!res.ok) {
-      const errData = await res.json().catch(() => ({}));
-      onTtsError?.(errData?.error || `TTS HTTP ${res.status}`);
-      return false;
+    if (!blob) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 14000);
+      const res = await fetch("/api/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({ text: cleanText, lang, voiceName }),
+      });
+      clearTimeout(timer);
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        onTtsError?.(errData?.error || `TTS HTTP ${res.status}`);
+        return false;
+      }
+      if (token !== activeSpeechToken) return false;
+      blob = await res.blob();
+      if (!blob.size || token !== activeSpeechToken) return false;
+
+      TTS_BLOB_CACHE.set(cacheKey, blob);
+      if (TTS_BLOB_CACHE.size > 30) {
+        const oldestKey = TTS_BLOB_CACHE.keys().next().value;
+        if (oldestKey) TTS_BLOB_CACHE.delete(oldestKey);
+      }
     }
-    if (token !== activeSpeechToken) return false;
-    const blob = await res.blob();
-    if (!blob.size || token !== activeSpeechToken) return false;
 
     const url = URL.createObjectURL(blob);
     const audio = new Audio(url);
     activeAudio = audio;
     activeAudioUrl = url;
 
+    // Optional real-time waveform mouth sync using Web Audio AnalyserNode
+    let sourceNode = null;
+    let analyser = null;
+    const ctx = getAudioContext();
+    if (ctx && typeof ctx.createMediaElementSource === "function") {
+      try {
+        sourceNode = ctx.createMediaElementSource(audio);
+        analyser = ctx.createAnalyser();
+        analyser.fftSize = 64;
+        sourceNode.connect(analyser);
+        analyser.connect(ctx.destination);
+      } catch {
+        analyser = null;
+      }
+    }
+
     return await new Promise((resolve) => {
       const cleanup = (ok) => {
+        if (activeLipSyncRaf) {
+          cancelAnimationFrame(activeLipSyncRaf);
+          activeLipSyncRaf = null;
+        }
+        onAmplitude?.(0);
+        if (sourceNode) {
+          try { sourceNode.disconnect(); } catch {}
+        }
         if (activeAudio === audio) activeAudio = null;
         if (activeAudioUrl === url) {
           URL.revokeObjectURL(url);
@@ -198,8 +239,26 @@ async function speakViaGeminiTts(cleanText, lang, voiceName, token, { onStart, o
         resolve(ok);
       };
 
+      const startAnalyserLoop = () => {
+        if (!analyser || !onAmplitude) return;
+        const bins = new Uint8Array(analyser.frequencyBinCount);
+        const tick = () => {
+          if (token !== activeSpeechToken || activeAudio !== audio) return;
+          analyser.getByteFrequencyData(bins);
+          let sum = 0;
+          for (let i = 0; i < bins.length; i++) sum += bins[i];
+          const avg = sum / (bins.length * 255);
+          onAmplitude(Math.min(1, avg * 2.8));
+          activeLipSyncRaf = requestAnimationFrame(tick);
+        };
+        activeLipSyncRaf = requestAnimationFrame(tick);
+      };
+
       audio.onplay = () => {
-        if (token === activeSpeechToken) onStart?.();
+        if (token === activeSpeechToken) {
+          onStart?.();
+          startAnalyserLoop();
+        }
       };
       audio.onended = () => cleanup(true);
       audio.onerror = () => cleanup(false);
@@ -216,7 +275,7 @@ async function speakViaGeminiTts(cleanText, lang, voiceName, token, { onStart, o
  * Speaks text using Gemini TTS (for Malayalam + AI Buddy Voices) or Browser Speech Synthesis,
  * driving callbacks for real-time NEEMO lip-sync animation.
  */
-export async function speakNeemoText(text, lang = "en", { preset = "buddy", voiceURI = "", onStart, onEnd, onTtsError } = {}) {
+export async function speakNeemoText(text, lang = "en", { preset = "buddy", voiceURI = "", onStart, onEnd, onAmplitude, onTtsError } = {}) {
   if (!text) {
     onEnd?.();
     return false;
@@ -244,7 +303,7 @@ export async function speakNeemoText(text, lang = "en", { preset = "buddy", voic
       : preset === "gentle"
       ? "Leda"
       : "Puck";
-    const ok = await speakViaGeminiTts(cleanText, lang, chosenVoiceName, token, { onStart, onEnd, onTtsError });
+    const ok = await speakViaGeminiTts(cleanText, lang, chosenVoiceName, token, { onStart, onEnd, onAmplitude, onTtsError });
     if (ok || token !== activeSpeechToken) return ok;
   }
 

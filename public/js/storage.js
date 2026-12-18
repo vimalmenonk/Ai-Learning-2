@@ -1,9 +1,57 @@
 /**
  * Privacy-first local storage for student profiles, concept mastery,
- * mistakes caught, small wins, and detected learning gaps.
+ * mistakes caught, small wins, buddy memory, unlockable accessories, and detected learning gaps.
  */
 
 const STORAGE_KEY = "maths_manteraz_phase0_v1";
+
+export const BUDDY_ACCESSORIES = [
+  {
+    id: "none",
+    icon: "✨",
+    labelEn: "Classic Buddy",
+    labelMl: "സാധാരണ രൂപം",
+    ruleTextEn: "Default look",
+    ruleTextMl: "ആദ്യ രൂപം",
+    isUnlocked: () => true,
+  },
+  {
+    id: "cap",
+    icon: "🎓",
+    labelEn: "Scholar Cap",
+    labelMl: "സ്കോളർ തൊപ്പി",
+    ruleTextEn: "2 Small Wins",
+    ruleTextMl: "2 ചെറിയ വിജയങ്ങൾ",
+    isUnlocked: (p) => (p.smallWins || 0) >= 2,
+  },
+  {
+    id: "glasses",
+    icon: "🕶️",
+    labelEn: "Star Glasses",
+    labelMl: "സ്റ്റാർ കണ്ണട",
+    ruleTextEn: "2 Mistakes Fixed",
+    ruleTextMl: "2 തെറ്റുകൾ തിരുത്തി",
+    isUnlocked: (p) => (p.mistakesCaught || 0) >= 2,
+  },
+  {
+    id: "crown",
+    icon: "👑",
+    labelEn: "Kerala Crown",
+    labelMl: "കേരള കിരീടം",
+    ruleTextEn: "5 Small Wins",
+    ruleTextMl: "5 ചെറിയ വിജയങ്ങൾ",
+    isUnlocked: (p) => (p.smallWins || 0) >= 5,
+  },
+  {
+    id: "medal",
+    icon: "🏅",
+    labelEn: "Game Champ",
+    labelMl: "ഗെയിം ചാമ്പ്യൻ",
+    ruleTextEn: "2 Games Won",
+    ruleTextMl: "2 കളികൾ ജയിച്ചു",
+    isUnlocked: (p) => (p.gamesWon || 0) >= 2,
+  },
+];
 
 function defaultStore() {
   return {
@@ -40,7 +88,10 @@ export function createStudentProfile({ nickname, grade, avatar }) {
     nickname: nickname.trim().slice(0, 20),
     grade: Number(grade) || 3,
     avatar: avatar || "🌟",
+    equippedAccessory: "none",
     createdAt: new Date().toISOString(),
+    lastChapterId: null,
+    lastVisitedAt: null,
     smallWins: 0,
     mistakesCaught: 0,
     solvedTogether: 0,
@@ -55,6 +106,61 @@ export function createStudentProfile({ nickname, grade, avatar }) {
     },
     recentEvents: [],
   };
+}
+
+export function createDemoProfile() {
+  return {
+    id: "stu_demo_anu",
+    nickname: "Anu (Demo)",
+    grade: 4,
+    avatar: "🦁",
+    equippedAccessory: "cap",
+    createdAt: new Date(Date.now() - 86_400_000).toISOString(),
+    lastChapterId: "fractions",
+    lastVisitedAt: new Date(Date.now() - 3_600_000).toISOString(),
+    smallWins: 7,
+    mistakesCaught: 4,
+    solvedTogether: 5,
+    gamesWon: 3,
+    confidenceRatings: [
+      { chapterId: "place-value", score: 5, at: new Date(Date.now() - 72_000_000).toISOString() },
+      { chapterId: "multiplication", score: 4, at: new Date(Date.now() - 36_000_000).toISOString() },
+    ],
+    lessonsViewed: { "place-value": true, multiplication: true, fractions: true },
+    chapters: {
+      "place-value": { mastery: 85, attempts: 6, correct: 5, mistakesFixed: 2, gapFlag: false, quizBest: 5 },
+      multiplication: { mastery: 65, attempts: 5, correct: 3, mistakesFixed: 1, gapFlag: false, quizBest: 4 },
+      fractions: { mastery: 38, attempts: 4, correct: 1, mistakesFixed: 1, gapFlag: true, quizBest: 2 },
+      "everyday-maths": { mastery: 50, attempts: 2, correct: 1, mistakesFixed: 0, gapFlag: false, quizBest: 0 },
+    },
+    recentEvents: [
+      {
+        at: new Date(Date.now() - 1_800_000).toISOString(),
+        chapterId: "fractions",
+        type: "mistake_hunt",
+        success: true,
+        detail: "Spot NEEMO's Fraction Comparison Myth",
+      },
+      {
+        at: new Date(Date.now() - 3_600_000).toISOString(),
+        chapterId: "fractions",
+        type: "solve",
+        success: false,
+        detail: "Comparing Fractions",
+      },
+      {
+        at: new Date(Date.now() - 5_400_000).toISOString(),
+        chapterId: "place-value",
+        type: "game",
+        success: true,
+        detail: "pv-g1",
+      },
+    ],
+  };
+}
+
+export function getUnlockedAccessories(profile) {
+  return BUDDY_ACCESSORIES.filter((a) => a.isUnlocked(profile));
 }
 
 export function recordLearningEvent(profile, { chapterId, type, success, detail }) {
@@ -92,6 +198,8 @@ export function recordLearningEvent(profile, { chapterId, type, success, detail 
   chapter.mastery = Math.min(100, Math.max(chapter.mastery, rawScore));
 
   profile.chapters[chapterId] = chapter;
+  profile.lastChapterId = chapterId;
+  profile.lastVisitedAt = new Date().toISOString();
   profile.recentEvents = [
     {
       at: new Date().toISOString(),
