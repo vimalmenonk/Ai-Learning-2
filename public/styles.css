@@ -878,6 +878,25 @@ select:focus {
   cursor: pointer;
 }
 
+.voice-auto-switch-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--navy);
+  cursor: pointer;
+  user-select: none;
+  margin-top: 2px;
+}
+
+.voice-auto-switch-opt input {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+
 .mic-btn.listening {
   background: var(--red);
   color: #fff;

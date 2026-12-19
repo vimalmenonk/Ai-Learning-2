@@ -57,6 +57,8 @@ function defaultStore() {
   return {
     activeProfileId: null,
     lang: "en",
+    autoMatchVoiceLang: true,
+    voiceByLang: { en: "", ml: "" },
     parentPin: "1234",
     profiles: {},
   };
@@ -67,7 +69,13 @@ export function loadStore() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaultStore();
     const parsed = JSON.parse(raw);
-    return { ...defaultStore(), ...parsed, profiles: parsed.profiles || {} };
+    return {
+      ...defaultStore(),
+      ...parsed,
+      autoMatchVoiceLang: parsed.autoMatchVoiceLang !== false,
+      voiceByLang: { en: "", ml: "", ...(parsed.voiceByLang || {}) },
+      profiles: parsed.profiles || {},
+    };
   } catch {
     return defaultStore();
   }

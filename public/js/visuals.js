@@ -2,7 +2,12 @@
  * Custom Animated Buddy SVG Mascots (matching all 6 Student Badges: 🌟 🦁 🐘 🚀 🌺 🦜)
  * & Interactive Grade 1–5 Visual Manipulatives.
  */
-import { GEMINI_AI_VOICES } from "./voiceEngine.js";
+import {
+  ELEVENLABS_AI_VOICES,
+  GEMINI_AI_VOICES,
+  getConfiguredTtsProviders,
+  SARVAM_AI_VOICES,
+} from "./voiceEngine.js";
 
 function getMoodFeatures(mood, cx = 70, eyeY = 50, mouthY = 64, isSpeaking = false, darkBg = true) {
   const eyeColor = darkBg ? "#fbbf24" : "#0f2744";
@@ -396,36 +401,39 @@ export function renderNeemoVisualSlot({
 }
 
 export function renderVoiceSelectOptions({ lang = "en", availableVoices = [], selectedVoiceURI = "" }) {
+  const providers = getConfiguredTtsProviders();
+  const showSarvam = Boolean(providers.sarvam);
+  const showEleven = true; // ElevenLabs is primary per user preference
+
+  const mlVoices = ELEVENLABS_AI_VOICES.filter((v) => v.lang === "ml");
+  const enVoices = ELEVENLABS_AI_VOICES.filter((v) => v.lang !== "ml");
+
   const autoLabel =
     lang === "ml"
-      ? `✨ ഓട്ടോ (Gemini മലയാളം AI + ${availableVoices.length} ഉപകരണ ശബ്ദങ്ങൾ)`
-      : `✨ Auto Best Voice (${GEMINI_AI_VOICES.length} AI + ${availableVoices.length} Device)`;
+      ? `🎙️ ഓട്ടോ NEEMO ശബ്ദം (ElevenLabs മലയാളം)`
+      : `🎙️ Auto NEEMO Voice (ElevenLabs • ${enVoices.length} EN / ${mlVoices.length} ML)`;
 
-  const aiGroupLabel = lang === "ml" ? "✨ നീമോ AI ശബ്ദങ്ങൾ (മലയാളം & English)" : "✨ NEEMO AI Voices (Malayalam & English)";
-  const deviceGroupLabel =
-    lang === "ml" ? "💻 ഉപകരണ മലയാളം ശബ്ദങ്ങൾ" : "💻 Device / Browser Voices";
+  const mlGroupLabel = lang === "ml" ? "🎙️ ElevenLabs മലയാളം ശബ്ദങ്ങൾ (NEEMO)" : "🎙️ ElevenLabs Malayalam Voices (NEEMO)";
+  const enGroupLabel = lang === "ml" ? "🎙️ ElevenLabs ഇംഗ്ലീഷ് / ഇന്ത്യൻ ശബ്ദങ്ങൾ" : "🎙️ ElevenLabs English / Indian Voices";
+  const sarvamGroupLabel = lang === "ml" ? "🇮🇳 Sarvam AI Bulbul v3" : "🇮🇳 Sarvam AI Bulbul v3";
 
-  const aiOptions = GEMINI_AI_VOICES.map((v) => {
-    const sel = v.id === selectedVoiceURI ? "selected" : "";
-    return `<option value="${v.id}" ${sel}>✨ ${lang === "ml" ? v.labelMl : v.labelEn}</option>`;
-  }).join("");
+  const renderGroup = (list, prefixIcon) =>
+    list
+      .map((v) => {
+        const sel = v.id === selectedVoiceURI ? "selected" : "";
+        return `<option value="${v.id}" ${sel}>${prefixIcon} ${lang === "ml" ? v.labelMl : v.labelEn}</option>`;
+      })
+      .join("");
 
-  const deviceOptions = availableVoices.length
-    ? availableVoices
-        .map((v) => {
-          const shortName = v.name.replace(/Microsoft |Google /g, "").slice(0, 38);
-          const sel = v.voiceURI === selectedVoiceURI ? "selected" : "";
-          return `<option value="${v.voiceURI.replace(/"/g, "&quot;")}" ${sel}>🗣️ ${shortName} (${v.lang})</option>`;
-        })
-        .join("")
-    : `<option value="" disabled>${
-        lang === "ml" ? "(ഈ ഉപകരണത്തിൽ പ്രാദേശിക മലയാളം ശബ്ദമില്ല — മുകളിലെ AI ശബ്ദങ്ങൾ ഉപയോഗിക്കാം)" : "(No local device voices found — use AI voices above)"
-      }</option>`;
+  const mlGroup = showEleven && mlVoices.length ? `<optgroup label="${mlGroupLabel}">${renderGroup(mlVoices, "🌴")}</optgroup>` : "";
+  const enGroup = showEleven && enVoices.length ? `<optgroup label="${enGroupLabel}">${renderGroup(enVoices, "🎙️")}</optgroup>` : "";
+  const elevenOptions = lang === "ml" ? `${mlGroup}${enGroup}` : `${enGroup}${mlGroup}`;
+  const sarvamOptions = showSarvam ? `<optgroup label="${sarvamGroupLabel}">${renderGroup(SARVAM_AI_VOICES, "🇮🇳")}</optgroup>` : "";
 
   return `
     <option value="">${autoLabel}</option>
-    <optgroup label="${aiGroupLabel}">${aiOptions}</optgroup>
-    <optgroup label="${deviceGroupLabel}">${deviceOptions}</optgroup>
+    ${elevenOptions}
+    ${sarvamOptions}
   `;
 }
 
@@ -441,6 +449,7 @@ export function renderInteractiveNeemoStage({
   voicePreset = "buddy",
   availableVoices = [],
   selectedVoiceURI = "",
+  autoMatchVoiceLang = true,
   micSupported = true,
 }) {
   const stageClasses = [
@@ -479,6 +488,10 @@ export function renderInteractiveNeemoStage({
       <select id="browserVoiceSelect" class="voice-preset-select" style="width:100%;max-width:290px;" aria-label="Choose Voice">
         ${renderVoiceSelectOptions({ lang, availableVoices, selectedVoiceURI })}
       </select>
+      <label class="voice-auto-switch-opt">
+        <input type="checkbox" id="autoMatchVoiceToggle" ${autoMatchVoiceLang !== false ? "checked" : ""} />
+        <span>🌐 ${lang === "ml" ? "ഭാഷ മാറുമ്പോൾ ശബ്ദവും മാറട്ടെ" : "Auto-switch voice with language"}</span>
+      </label>
     </div>
   `;
 }

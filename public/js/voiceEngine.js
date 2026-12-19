@@ -65,6 +65,35 @@ export const VOICE_PRESETS = {
   gentle: { labelEn: "Gentle Friend", labelMl: "ശാന്തമായ ശബ്ദം", pitch: 1.18, rate: 0.96 },
 };
 
+export const SARVAM_AI_VOICES = [
+  { id: "sarvam:rehan", speaker: "rehan", labelEn: "Rehan (Youthful Buddy • EN & ML)", labelMl: "റെഹാൻ (യുവ കൂട്ടുകാരൻ • EN & ML)" },
+  { id: "sarvam:sunny", speaker: "sunny", labelEn: "Sunny (Cheerful & Upbeat • EN & ML)", labelMl: "സണ്ണി (ഉന്മേഷമുള്ള ശബ്ദം • EN & ML)" },
+  { id: "sarvam:priya", speaker: "priya", labelEn: "Priya (Lively Companion • EN & ML)", labelMl: "പ്രിയ (ചുറുചുറുക്കുള്ള ശബ്ദം • EN & ML)" },
+  { id: "sarvam:pooja", speaker: "pooja", labelEn: "Pooja (Encouraging Guide • EN & ML)", labelMl: "പൂജ (പ്രോത്സാഹിപ്പിക്കുന്ന ശബ്ദം • EN & ML)" },
+  { id: "sarvam:anand", speaker: "anand", labelEn: "Anand (Warm & Reassuring • EN & ML)", labelMl: "ആനന്ദ് (സൗമ്യമായ ശബ്ദം • EN & ML)" },
+  { id: "sarvam:shubh", speaker: "shubh", labelEn: "Shubh (Friendly Default • EN & ML)", labelMl: "ശുഭ് (സൗഹൃദ ശബ്ദം • EN & ML)" },
+  { id: "sarvam:ritu", speaker: "ritu", labelEn: "Ritu (Soft & Clear • EN & ML)", labelMl: "റിതു (മൃദുവായ ശബ്ദം • EN & ML)" },
+  { id: "sarvam:aditya", speaker: "aditya", labelEn: "Aditya (Storyteller • EN & ML)", labelMl: "ആദിത്യ (കഥാകാരൻ • EN & ML)" },
+];
+
+export const ELEVENLABS_AI_VOICES = [
+  // Malayalam native Kerala voices (eleven_v3)
+  { id: "elevenlabs:TyWXr0PTH6rgkJ5wKSZe", voiceId: "TyWXr0PTH6rgkJ5wKSZe", lang: "ml", labelEn: "Abhilash S (Malayalam Fun Buddy)", labelMl: "അഭിലാഷ് എസ് (ഉന്മേഷ കൂട്ടുകാരൻ)" },
+  { id: "elevenlabs:OVkoEbwxsYHiSRMFV9t3", voiceId: "OVkoEbwxsYHiSRMFV9t3", lang: "ml", labelEn: "Samitha (Warm Malayalam Narrator)", labelMl: "സമിത (സൗമ്യ മലയാളം ശബ്ദം)" },
+  { id: "elevenlabs:AA6iXlJYcLQWoTQnJw8E", voiceId: "AA6iXlJYcLQWoTQnJw8E", lang: "ml", labelEn: "Sunaina (Clear Malayalam Teacher)", labelMl: "സുനൈന (വ്യക്തമായ അധ്യാപക ശബ്ദം)" },
+  { id: "elevenlabs:ZTDuIGAhReJIe855XAFy", voiceId: "ZTDuIGAhReJIe855XAFy", lang: "ml", labelEn: "Rithik Vinayak (Calm Kochi Buddy)", labelMl: "ഋതിക് വിനായക് (ശാന്ത കൊച്ചി കൂട്ടുകാരൻ)" },
+  { id: "elevenlabs:X4vyuTrbgOdUvArVLv7j", voiceId: "X4vyuTrbgOdUvArVLv7j", lang: "ml", labelEn: "Vijayesh (Pleasant Malayalam Friend)", labelMl: "വിജയേഷ് (സൗഹൃദ മലയാളം ശബ്ദം)" },
+  { id: "elevenlabs:35QmLJZvJoB7KjdhKh1G", voiceId: "35QmLJZvJoB7KjdhKh1G", lang: "ml", labelEn: "Jerin (Natural Kerala Buddy)", labelMl: "ജെറിൻ (സ്വാഭാവിക കേരള കൂട്ടുകാരൻ)" },
+  { id: "elevenlabs:BqSW2na7a5TzACixek4Z", voiceId: "BqSW2na7a5TzACixek4Z", lang: "ml", labelEn: "Prince (Malayalam Storyteller)", labelMl: "പ്രിൻസ് (കഥപറച്ചിൽ ശബ്ദം)" },
+  // English / Indian voices
+  { id: "elevenlabs:dAuRQBHDxe62y6tH8IBb", voiceId: "dAuRQBHDxe62y6tH8IBb", lang: "en", labelEn: "Rutik (Indian Energetic Buddy)", labelMl: "റുതിക് (ഇന്ത്യൻ ഉന്മേഷ കൂട്ടുകാരൻ)" },
+  { id: "elevenlabs:f0JpDwzbGK384Dd1WH2s", voiceId: "f0JpDwzbGK384Dd1WH2s", lang: "en", labelEn: "Diana (Indian Friendly Helper)", labelMl: "ഡയാന (സൗഹൃദ സഹായി)" },
+  { id: "elevenlabs:9w21nMuk8CWXIME31V1S", voiceId: "9w21nMuk8CWXIME31V1S", lang: "en", labelEn: "Simran (Young, Friendly & Calm)", labelMl: "സിമ്രാൻ (ശാന്തമായ യുവ ശബ്ദം)" },
+  { id: "elevenlabs:H9oourY5nVeVuzarh4D5", voiceId: "H9oourY5nVeVuzarh4D5", lang: "en", labelEn: "Neeraj (Warm Conversational)", labelMl: "നീരജ് (സൗമ്യ സംഭാഷണ ശബ്ദം)" },
+  { id: "elevenlabs:QZRlT5NqTgs34Uz6r1me", voiceId: "QZRlT5NqTgs34Uz6r1me", lang: "en", labelEn: "Elio (Youthful & Warm Guide)", labelMl: "ഏലിയോ (സൗമ്യ വഴികാട്ടി)" },
+  { id: "elevenlabs:6fZce9LFNG3iEITDfqZZ", voiceId: "6fZce9LFNG3iEITDfqZZ", lang: "en", labelEn: "Charlotte (Sweet & Clear)", labelMl: "ഷാർലറ്റ് (വ്യക്തമായ ശബ്ദം)" },
+];
+
 export const GEMINI_AI_VOICES = [
   { id: "gemini:Puck", voiceName: "Puck", labelEn: "Puck (Playful Buddy • EN & ML)", labelMl: "പക്ക് (കളിക്കൂട്ടുകാരൻ • EN & ML)" },
   { id: "gemini:Leda", voiceName: "Leda", labelEn: "Leda (Youthful & Warm • EN & ML)", labelMl: "ലീഡ (സൗമ്യമായ ശബ്ദം • EN & ML)" },
@@ -72,11 +101,117 @@ export const GEMINI_AI_VOICES = [
   { id: "gemini:Kore", voiceName: "Kore", labelEn: "Kore (Bright Helper • EN & ML)", labelMl: "കോറെ (സഹായി • EN & ML)" },
 ];
 
+let configuredTtsProviders = { sarvam: false, elevenlabs: false, gemini: false };
+
+export function setConfiguredTtsProviders(providers) {
+  if (providers && typeof providers === "object") {
+    configuredTtsProviders = {
+      sarvam: Boolean(providers.sarvam),
+      elevenlabs: Boolean(providers.elevenlabs),
+      gemini: Boolean(providers.gemini),
+    };
+  }
+}
+
+export function getConfiguredTtsProviders() {
+  return { ...configuredTtsProviders };
+}
+
+export function isRemoteAiVoiceURI(voiceURI = "") {
+  return (
+    typeof voiceURI === "string" &&
+    (voiceURI.startsWith("sarvam:") || voiceURI.startsWith("elevenlabs:") || voiceURI.startsWith("gemini:"))
+  );
+}
+
+export function getRemoteVoiceLang(voiceURI = "") {
+  if (!voiceURI) return null;
+  const match = ELEVENLABS_AI_VOICES.find((v) => v.id === voiceURI);
+  return match ? match.lang : null;
+}
+
+export function getDefaultVoiceForLang(lang = "en", preset = "buddy") {
+  if (lang === "ml") {
+    return preset === "gentle" ? "elevenlabs:OVkoEbwxsYHiSRMFV9t3" : "elevenlabs:TyWXr0PTH6rgkJ5wKSZe";
+  }
+  return preset === "gentle" ? "elevenlabs:f0JpDwzbGK384Dd1WH2s" : "elevenlabs:dAuRQBHDxe62y6tH8IBb";
+}
+
+export function resolveAutoVoiceForLang({
+  nextLang = "en",
+  currentVoiceURI = "",
+  voiceByLang = {},
+  voicePreset = "buddy",
+} = {}) {
+  const targetLang = nextLang === "ml" ? "ml" : "en";
+  const saved = voiceByLang?.[targetLang];
+  if (saved) {
+    const savedLang = getRemoteVoiceLang(saved);
+    if (!savedLang || savedLang === targetLang) return saved;
+  }
+  if (!currentVoiceURI) return "";
+  const currentLang = getRemoteVoiceLang(currentVoiceURI);
+  if (!currentLang) {
+    // Non-language-locked remote voice (e.g., Sarvam) stays compatible; reset non-remote voices to auto
+    return isRemoteAiVoiceURI(currentVoiceURI) ? currentVoiceURI : "";
+  }
+  if (currentLang === targetLang) return currentVoiceURI;
+  return getDefaultVoiceForLang(targetLang, voicePreset);
+}
+
+const SILENT_WAV_DATA_URI =
+  "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+
+let sharedAudio = null;
+let sharedAudioUnlocked = false;
+let sharedSourceNode = null;
+let sharedAnalyserNode = null;
 let activeAudio = null;
 let activeAudioUrl = null;
 let activeLipSyncRaf = null;
 let activeSpeechToken = 0;
+let activeCleanup = null;
 const TTS_BLOB_CACHE = new Map();
+
+function ensureSharedAudio() {
+  if (typeof Audio === "undefined") return null;
+  if (!sharedAudio) {
+    sharedAudio = new Audio();
+    sharedAudio.preload = "auto";
+  }
+  return sharedAudio;
+}
+
+/**
+ * Unlocks AudioContext and blesses a single persistent HTMLAudioElement synchronously
+ * inside a user gesture so async AI + TTS responses can play minutes or seconds later
+ * without hitting browser autoplay blocks.
+ */
+export function unlockNeemoAudio() {
+  if (typeof window === "undefined") return;
+  const ctx = getAudioContext();
+  if (ctx && ctx.state === "suspended") {
+    ctx.resume().catch(() => {});
+  }
+  const audio = ensureSharedAudio();
+  if (audio && !sharedAudioUnlocked && !activeAudio && audio.paused) {
+    try {
+      audio.src = SILENT_WAV_DATA_URI;
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.then === "function") {
+        playPromise
+          .then(() => {
+            sharedAudioUnlocked = true;
+          })
+          .catch(() => {});
+      } else {
+        sharedAudioUnlocked = true;
+      }
+    } catch {
+      // Ignore if Audio constructor blocked
+    }
+  }
+}
 
 export function isSpeechOutputSupported() {
   return typeof window !== "undefined" && ("speechSynthesis" in window || typeof Audio !== "undefined");
@@ -96,14 +231,25 @@ export function stopSpeaking() {
   if (typeof window !== "undefined" && "speechSynthesis" in window) {
     window.speechSynthesis.cancel();
   }
+  const pendingCleanup = activeCleanup;
+  activeCleanup = null;
   if (activeAudio) {
     try {
+      activeAudio.onplay = null;
+      activeAudio.onended = null;
+      activeAudio.onerror = null;
       activeAudio.pause();
-      activeAudio.src = "";
     } catch {
       // ignore
     }
     activeAudio = null;
+  }
+  if (pendingCleanup) {
+    try {
+      pendingCleanup(false, { skipResolveEndReset: false });
+    } catch {
+      // ignore
+    }
   }
   if (activeAudioUrl) {
     try {
@@ -153,7 +299,7 @@ function pickBestVoice(lang, preferredVoiceURI = "") {
   const voices = window.speechSynthesis.getVoices() || [];
   if (!voices.length) return null;
 
-  if (preferredVoiceURI && !preferredVoiceURI.startsWith("gemini:")) {
+  if (preferredVoiceURI && !isRemoteAiVoiceURI(preferredVoiceURI)) {
     const exact = voices.find((v) => v.voiceURI === preferredVoiceURI);
     if (exact) return exact;
   }
@@ -167,19 +313,27 @@ function pickBestVoice(lang, preferredVoiceURI = "") {
   return sorted[0] || voices[0];
 }
 
-async function speakViaGeminiTts(cleanText, lang, voiceName, token, { onStart, onEnd, onAmplitude, onTtsError } = {}) {
+async function speakViaRemoteTts(cleanText, lang, voiceId, pace, token, { onStart, onEnd, onAmplitude, onTtsError } = {}) {
   try {
-    const cacheKey = `${lang}:${voiceName}:${cleanText}`;
+    const cacheKey = `${lang}:${voiceId || "auto"}:${pace}:${cleanText}`;
     let blob = TTS_BLOB_CACHE.get(cacheKey);
 
     if (!blob) {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 14000);
+      const timer = setTimeout(() => controller.abort(), 22000);
+      const voiceName = voiceId.startsWith("gemini:") ? voiceId.slice("gemini:".length) : undefined;
       const res = await fetch("/api/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: controller.signal,
-        body: JSON.stringify({ text: cleanText, lang, voiceName }),
+        body: JSON.stringify({
+          text: cleanText,
+          lang,
+          voiceId: voiceId || undefined,
+          voiceName,
+          provider: voiceId ? undefined : "auto",
+          pace,
+        }),
       });
       clearTimeout(timer);
 
@@ -200,36 +354,62 @@ async function speakViaGeminiTts(cleanText, lang, voiceName, token, { onStart, o
     }
 
     const url = URL.createObjectURL(blob);
-    const audio = new Audio(url);
+    const audio = ensureSharedAudio() || new Audio();
+    audio.onplay = null;
+    audio.onended = null;
+    audio.onerror = null;
+    audio.pause();
+    audio.src = url;
+    audio.currentTime = 0;
     activeAudio = audio;
     activeAudioUrl = url;
 
-    // Optional real-time waveform mouth sync using Web Audio AnalyserNode
-    let sourceNode = null;
-    let analyser = null;
+    // Optional real-time waveform mouth sync using a single persistent AnalyserNode
     const ctx = getAudioContext();
-    if (ctx && typeof ctx.createMediaElementSource === "function") {
-      try {
-        sourceNode = ctx.createMediaElementSource(audio);
-        analyser = ctx.createAnalyser();
-        analyser.fftSize = 64;
-        sourceNode.connect(analyser);
-        analyser.connect(ctx.destination);
-      } catch {
-        analyser = null;
+    if (ctx && ctx.state === "suspended") {
+      await ctx.resume().catch(() => {});
+    }
+    if (token !== activeSpeechToken) {
+      if (activeAudioUrl === url) {
+        URL.revokeObjectURL(url);
+        activeAudioUrl = null;
       }
+      if (activeAudio === audio) activeAudio = null;
+      return false;
+    }
+
+    let analyser = sharedAnalyserNode;
+    if (ctx && ctx.state === "running" && audio === sharedAudio) {
+      if (!sharedSourceNode && typeof ctx.createMediaElementSource === "function") {
+        try {
+          sharedSourceNode = ctx.createMediaElementSource(audio);
+          sharedAnalyserNode = ctx.createAnalyser();
+          sharedAnalyserNode.fftSize = 64;
+          sharedSourceNode.connect(sharedAnalyserNode);
+          sharedAnalyserNode.connect(ctx.destination);
+          analyser = sharedAnalyserNode;
+        } catch {
+          analyser = null;
+        }
+      }
+    } else {
+      analyser = null;
     }
 
     return await new Promise((resolve) => {
+      let settled = false;
       const cleanup = (ok) => {
+        if (settled) return;
+        settled = true;
+        if (activeCleanup === cleanup) activeCleanup = null;
         if (activeLipSyncRaf) {
           cancelAnimationFrame(activeLipSyncRaf);
           activeLipSyncRaf = null;
         }
         onAmplitude?.(0);
-        if (sourceNode) {
-          try { sourceNode.disconnect(); } catch {}
-        }
+        audio.onplay = null;
+        audio.onended = null;
+        audio.onerror = null;
         if (activeAudio === audio) activeAudio = null;
         if (activeAudioUrl === url) {
           URL.revokeObjectURL(url);
@@ -238,23 +418,30 @@ async function speakViaGeminiTts(cleanText, lang, voiceName, token, { onStart, o
         onEnd?.();
         resolve(ok);
       };
+      activeCleanup = cleanup;
 
       const startAnalyserLoop = () => {
-        if (!analyser || !onAmplitude) return;
-        const bins = new Uint8Array(analyser.frequencyBinCount);
-        const tick = () => {
+        if (!onAmplitude) return;
+        const bins = analyser ? new Uint8Array(analyser.frequencyBinCount) : null;
+        const tick = (now = 0) => {
           if (token !== activeSpeechToken || activeAudio !== audio) return;
-          analyser.getByteFrequencyData(bins);
-          let sum = 0;
-          for (let i = 0; i < bins.length; i++) sum += bins[i];
-          const avg = sum / (bins.length * 255);
-          onAmplitude(Math.min(1, avg * 2.8));
+          if (bins) {
+            analyser.getByteFrequencyData(bins);
+            let sum = 0;
+            for (let i = 0; i < bins.length; i++) sum += bins[i];
+            const avg = sum / (bins.length * 255);
+            onAmplitude(Math.min(1, avg * 2.8));
+          } else {
+            const pulse = 0.35 + 0.35 * Math.abs(Math.sin((now || performance.now()) / 110));
+            onAmplitude(pulse);
+          }
           activeLipSyncRaf = requestAnimationFrame(tick);
         };
         activeLipSyncRaf = requestAnimationFrame(tick);
       };
 
       audio.onplay = () => {
+        sharedAudioUnlocked = true;
         if (token === activeSpeechToken) {
           onStart?.();
           startAnalyserLoop();
@@ -264,7 +451,12 @@ async function speakViaGeminiTts(cleanText, lang, voiceName, token, { onStart, o
       audio.onerror = () => cleanup(false);
 
       onStart?.();
-      audio.play().catch(() => cleanup(false));
+      audio.play().catch((err) => {
+        if (err?.name === "NotAllowedError") {
+          onTtsError?.("Browser blocked autoplay — tap Listen once to unlock audio");
+        }
+        cleanup(false);
+      });
     });
   } catch {
     return false;
@@ -294,16 +486,33 @@ export async function speakNeemoText(text, lang = "en", { preset = "buddy", voic
     return false;
   }
 
-  // Use Gemini TTS when user picks a Gemini AI voice OR when Malayalam is active in Auto mode
-  const isGeminiChoice = voiceURI.startsWith("gemini:");
-  const shouldTryGeminiTts = isGeminiChoice || (!voiceURI && lang === "ml");
-  if (shouldTryGeminiTts) {
-    const chosenVoiceName = isGeminiChoice
-      ? voiceURI.slice("gemini:".length)
-      : preset === "gentle"
-      ? "Leda"
-      : "Puck";
-    const ok = await speakViaGeminiTts(cleanText, lang, chosenVoiceName, token, { onStart, onEnd, onAmplitude, onTtsError });
+  // Route through ElevenLabs first whenever ELEVENLABS_API_KEY is active (or any remote AI voice is selected),
+  // avoiding Gemini/Device default audios unless ElevenLabs is unavailable
+  const isRemoteChoice = isRemoteAiVoiceURI(voiceURI);
+  const shouldTryRemoteTts =
+    isRemoteChoice ||
+    !voiceURI;
+  if (shouldTryRemoteTts) {
+    const defaultElevenId =
+      lang === "ml"
+        ? preset === "gentle"
+          ? "elevenlabs:OVkoEbwxsYHiSRMFV9t3"
+          : "elevenlabs:TyWXr0PTH6rgkJ5wKSZe"
+        : preset === "gentle"
+        ? "elevenlabs:f0JpDwzbGK384Dd1WH2s"
+        : "elevenlabs:dAuRQBHDxe62y6tH8IBb";
+    const chosenVoiceId = isRemoteChoice
+      ? voiceURI
+      : configuredTtsProviders.elevenlabs
+      ? defaultElevenId
+      : "";
+    const pace = preset === "gentle" ? 0.94 : preset === "squeaky" ? 1.06 : 1.0;
+    const ok = await speakViaRemoteTts(cleanText, lang, chosenVoiceId, pace, token, {
+      onStart,
+      onEnd,
+      onAmplitude,
+      onTtsError,
+    });
     if (ok || token !== activeSpeechToken) return ok;
   }
 

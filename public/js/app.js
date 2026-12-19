@@ -22,12 +22,17 @@ import {
 } from "./visuals.js";
 import {
   getAvailableVoices,
+  getRemoteVoiceLang,
+  isRemoteAiVoiceURI,
   isSpeechInputSupported,
   isSpeechOutputSupported,
   listenToStudent,
   playNeemoSfx,
+  resolveAutoVoiceForLang,
+  setConfiguredTtsProviders,
   speakNeemoText,
   stopSpeaking,
+  unlockNeemoAudio,
 } from "./voiceEngine.js";
 
 const AVATARS = ["🌟", "🦁", "🐘", "🚀", "🌺", "🦜"];
@@ -65,8 +70,10 @@ const POKE_LINES = {
   },
 };
 
+const initialStore = loadStore();
+
 const state = {
-  store: loadStore(),
+  store: initialStore,
   view: "chapters", // "chapters" | "workspace" | "growth" | "parent"
   activeChapterId: "fractions",
   mode: "lesson", // "lesson" | "solve" | "mistake_hunt" | "games" | "quiz" | "basics"
@@ -96,7 +103,7 @@ const state = {
   voiceEnabled: true,
   voicePreset: "buddy",
   availableVoices: [],
-  selectedVoiceURI: "",
+  selectedVoiceURI: initialStore.voiceByLang?.[initialStore.lang === "ml" ? "ml" : "en"] || "",
   reactionType: "",
   activeRecognition: null,
   manipulativeState: {},
@@ -631,6 +638,7 @@ function renderWorkspaceView() {
           voicePreset: state.voicePreset,
           availableVoices: state.availableVoices,
           selectedVoiceURI: state.selectedVoiceURI,
+          autoMatchVoiceLang: state.store.autoMatchVoiceLang !== false,
           micSupported: isSpeechInputSupported(),
         })}
         <div class="neemo-header" style="padding-bottom:6px;">
@@ -970,6 +978,7 @@ async function sendChatToNeemo(userText) {
 
 // Delegated event handling
 document.addEventListener("click", (e) => {
+  unlockNeemoAudio();
   const target = e.target.closest("[data-action], [data-nav]");
   if (!target) return;
 
@@ -986,13 +995,28 @@ document.addEventListener("click", (e) => {
   const chapter = getChapterById(state.activeChapterId);
 
   if (action === "toggle-lang") {
+    const prevLang = getLang();
+    const nextLang = prevLang === "en" ? "ml" : "en";
     stopSpeaking();
     state.isSpeaking = false;
-    state.store.lang = getLang() === "en" ? "ml" : "en";
-    if (state.selectedVoiceURI && !state.selectedVoiceURI.startsWith("gemini:")) {
+    state.store.lang = nextLang;
+    if (!state.store.voiceByLang) state.store.voiceByLang = { en: "", ml: "" };
+    const prevVoiceLang = getRemoteVoiceLang(state.selectedVoiceURI);
+    if (!prevVoiceLang || prevVoiceLang === prevLang) {
+      state.store.voiceByLang[prevLang] = state.selectedVoiceURI || "";
+    }
+    if (state.store.autoMatchVoiceLang !== false) {
+      state.selectedVoiceURI = resolveAutoVoiceForLang({
+        nextLang,
+        currentVoiceURI: state.selectedVoiceURI,
+        voiceByLang: state.store.voiceByLang,
+        voicePreset: state.voicePreset,
+      });
+      state.store.voiceByLang[nextLang] = state.selectedVoiceURI || "";
+    } else if (state.selectedVoiceURI && !isRemoteAiVoiceURI(state.selectedVoiceURI)) {
       state.selectedVoiceURI = "";
     }
-    state.availableVoices = getAvailableVoices(getLang());
+    state.availableVoices = getAvailableVoices(nextLang);
     saveStore(state.store);
     seedChatWelcome();
     render();
@@ -1427,6 +1451,7 @@ document.addEventListener("click", (e) => {
 });
 
 document.addEventListener("submit", (e) => {
+  unlockNeemoAudio();
   if (e.target.id === "loginForm") {
     e.preventDefault();
     const nickname = document.getElementById("nicknameInput").value;
@@ -1526,6 +1551,7 @@ document.addEventListener("submit", (e) => {
 });
 
 document.addEventListener("change", (e) => {
+  unlockNeemoAudio();
   if (e.target.id === "voicePresetSelect") {
     state.voicePreset = e.target.value || "buddy";
     const sample =
@@ -1536,12 +1562,31 @@ document.addEventListener("change", (e) => {
     speakIfEnabled(sample);
   } else if (e.target.id === "browserVoiceSelect") {
     state.selectedVoiceURI = e.target.value || "";
+    if (!state.store.voiceByLang) state.store.voiceByLang = { en: "", ml: "" };
+    const voiceLang = getRemoteVoiceLang(state.selectedVoiceURI);
+    state.store.voiceByLang[voiceLang || getLang()] = state.selectedVoiceURI;
+    saveStore(state.store);
     const sample =
       getLang() === "ml"
         ? "ഹലോ! ഞാൻ നീമോയാണ്, നമുക്ക് കണക്ക് കളിക്കാം!"
         : "Hi! I'm NEEMO, let's solve a fun maths puzzle together!";
     if (state.voiceEnabled) playNeemoSfx("boop");
     speakIfEnabled(sample);
+  } else if (e.target.id === "autoMatchVoiceToggle") {
+    state.store.autoMatchVoiceLang = Boolean(e.target.checked);
+    const lang = getLang();
+    if (!state.store.voiceByLang) state.store.voiceByLang = { en: "", ml: "" };
+    if (state.store.autoMatchVoiceLang) {
+      state.selectedVoiceURI = resolveAutoVoiceForLang({
+        nextLang: lang,
+        currentVoiceURI: state.selectedVoiceURI,
+        voiceByLang: state.store.voiceByLang,
+        voicePreset: state.voicePreset,
+      });
+      state.store.voiceByLang[lang] = state.selectedVoiceURI || "";
+    }
+    saveStore(state.store);
+    render();
   }
 });
 
@@ -1575,6 +1620,17 @@ if (typeof window !== "undefined" && "speechSynthesis" in window) {
 fetch("/api/health")
   .then((r) => (r.ok ? r.json() : null))
   .then((data) => {
+    if (data?.ttsProviders) {
+      setConfiguredTtsProviders(data.ttsProviders);
+      const selectEl = document.getElementById("browserVoiceSelect");
+      if (selectEl && document.activeElement?.id !== "browserVoiceSelect") {
+        selectEl.innerHTML = renderVoiceSelectOptions({
+          lang: getLang(),
+          availableVoices: state.availableVoices,
+          selectedVoiceURI: state.selectedVoiceURI,
+        });
+      }
+    }
     if (data?.aiMode) {
       state.aiEngineMode = data.aiMode;
       const aiEl = document.getElementById("aiModeLabel");
